@@ -4,7 +4,24 @@ import { requireAuth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
 import { canManageUsers, getRoleInfo } from "@/lib/permissions"
-import { headers } from "next/headers"
+import { getSiteUrl } from "@/lib/site-url"
+import { translateAuthError } from "@/lib/auth-errors"
+import { createClient } from "@/utils/supabase/server"
+import { createClient as createSupabaseClient } from "@supabase/supabase-js"
+
+function createStatelessSupabase() {
+  return createSupabaseClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      auth: {
+        flowType: "implicit",
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    }
+  )
+}
 
 export async function updateEmpresaAction(formData: FormData, empresaId: string) {
   const { user } = await requireAuth();
@@ -81,11 +98,9 @@ export async function crearInvitacionAction(formData: FormData) {
     },
   });
 
-  // Construir URL absoluta
-  const headersList = await headers();
-  const host = headersList.get("x-forwarded-host") || headersList.get("host") || "localhost:3000";
-  const proto = headersList.get("x-forwarded-proto") || (host.includes("localhost") ? "http" : "https");
-  const inviteUrl = `${proto}://${host}/invitacion/${invitacion.token}`;
+  // Construir URL absoluta usando resolución dinámica de producción/host
+  const siteUrl = await getSiteUrl();
+  const inviteUrl = `${siteUrl}/invitacion/${invitacion.token}`;
 
   let emailSent = false;
   const resendKey = process.env.RESEND_API_KEY;
@@ -102,23 +117,48 @@ export async function crearInvitacionAction(formData: FormData) {
         body: JSON.stringify({
           from: fromEmail,
           to: [email],
-          subject: `Invitación a unirte a ${empresa.nombre}`,
+          subject: `Invitación a unirte a ${empresa.nombre} en Confección`,
           html: `
-            <div style="font-family: sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px;">
-              <h2 style="color: #0f172a; margin-top: 0;">Hola${nombre ? ` ${nombre}` : ""},</h2>
-              <p style="color: #475569; line-height: 1.6;">
-                Has sido invitado(a) a colaborar en <strong>${empresa.nombre}</strong> con el rol de <strong>${roleInfo.label}</strong>.
-              </p>
-              <div style="margin: 28px 0;">
-                <a href="${inviteUrl}" style="background-color: #2563eb; color: #ffffff; padding: 12px 24px; border-radius: 10px; text-decoration: none; font-weight: bold; display: inline-block;">
-                  Aceptar invitación y crear contraseña
-                </a>
-              </div>
-              <p style="color: #64748b; font-size: 12px;">
-                O copia y pega este enlace en tu navegador:<br/>
-                <a href="${inviteUrl}" style="color: #2563eb;">${inviteUrl}</a>
-              </p>
-            </div>
+            <!DOCTYPE html>
+            <html lang="es">
+              <body style="margin:0;padding:0;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f8fafc;padding:32px 16px;">
+                  <tr>
+                    <td align="center">
+                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
+                        <tr>
+                          <td style="padding:24px 28px 18px;border-bottom:1px solid #f1f5f9;">
+                            <table role="presentation" cellspacing="0" cellpadding="0">
+                              <tr>
+                                <td style="width:36px;height:36px;background-color:#2563eb;border-radius:10px;text-align:center;vertical-align:middle;color:#ffffff;font-weight:800;font-size:18px;">C</td>
+                                <td style="padding-left:10px;font-size:18px;font-weight:800;color:#0f172a;">Confección</td>
+                              </tr>
+                            </table>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style="padding:28px;">
+                            <h2 style="color:#0f172a;margin:0 0 12px;font-size:20px;">Hola${nombre ? ` ${nombre}` : ""},</h2>
+                            <p style="color:#475569;line-height:1.6;margin:0 0 24px;font-size:15px;">
+                              Has sido invitado(a) a colaborar en <strong>${empresa.nombre}</strong> con el rol de <strong>${roleInfo.label}</strong>.
+                            </p>
+                            <div style="margin:0 0 24px;">
+                              <a href="${inviteUrl}" style="background-color:#2563eb;color:#ffffff;padding:13px 24px;border-radius:12px;text-decoration:none;font-weight:700;font-size:14px;display:inline-block;">
+                                Aceptar invitación y crear contraseña
+                              </a>
+                            </div>
+                            <p style="color:#64748b;font-size:12px;line-height:1.5;margin:0;word-break:break-all;">
+                              Si el botón no funciona, copia y pega este enlace en tu navegador:<br/>
+                              <a href="${inviteUrl}" style="color:#2563eb;">${inviteUrl}</a>
+                            </p>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+              </body>
+            </html>
           `,
         }),
       });
@@ -190,4 +230,85 @@ export async function eliminarUsuarioEquipoAction(usuarioId: string) {
 
   revalidatePath("/configuracion");
   return { success: true };
+}
+
+export async function enviarResetPasswordUsuarioAction(usuarioId: string) {
+  try {
+    const { user, empresa } = await requireAuth();
+    if (!canManageUsers(user.rol)) {
+      return { error: "Solo un Administrador puede restablecer contraseñas de usuarios." };
+    }
+
+    const target = await prisma.usuario.findFirst({
+      where: { id: usuarioId, empresaId: empresa.id },
+    });
+
+    if (!target) {
+      return { error: "Usuario no encontrado." };
+    }
+
+    const siteUrl = await getSiteUrl();
+    const supabase = createStatelessSupabase();
+
+    const { error } = await supabase.auth.resetPasswordForEmail(target.email, {
+      redirectTo: `${siteUrl}/auth/actualizar-password`,
+    });
+
+    if (error) {
+      return { error: translateAuthError(error.message) };
+    }
+
+    return { success: true, email: target.email };
+  } catch (err: unknown) {
+    console.error("Error en enviarResetPasswordUsuarioAction:", err);
+    const msg = err instanceof Error ? err.message : undefined;
+    return { error: translateAuthError(msg) };
+  }
+}
+
+export async function cambiarMiPasswordAction(formData: FormData) {
+  try {
+    const { user } = await requireAuth();
+
+    const currentPassword = (formData.get("currentPassword") as string) || "";
+    const newPassword = (formData.get("newPassword") as string) || "";
+    const confirmPassword = (formData.get("confirmPassword") as string) || "";
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      return { error: "Completa todos los campos de contraseña." };
+    }
+
+    if (newPassword.length < 6) {
+      return { error: "La nueva contraseña debe tener al menos 6 caracteres." };
+    }
+
+    if (newPassword !== confirmPassword) {
+      return { error: "Las contraseñas nuevas no coinciden." };
+    }
+
+    const stateless = createStatelessSupabase();
+    const { error: verifyError } = await stateless.auth.signInWithPassword({
+      email: user.email,
+      password: currentPassword,
+    });
+
+    if (verifyError) {
+      return { error: "La contraseña actual es incorrecta." };
+    }
+
+    const supabase = await createClient();
+    const { error: updateError } = await supabase.auth.updateUser({
+      password: newPassword,
+    });
+
+    if (updateError) {
+      return { error: translateAuthError(updateError.message) };
+    }
+
+    return { success: true };
+  } catch (err: unknown) {
+    console.error("Error en cambiarMiPasswordAction:", err);
+    const msg = err instanceof Error ? err.message : undefined;
+    return { error: translateAuthError(msg) };
+  }
 }

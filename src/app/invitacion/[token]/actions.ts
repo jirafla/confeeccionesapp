@@ -3,6 +3,8 @@
 import { createClient } from "@/utils/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { getSiteUrl } from "@/lib/site-url";
+import { translateAuthError } from "@/lib/auth-errors";
 
 export async function aceptarInvitacionAction(formData: FormData) {
   try {
@@ -36,15 +38,18 @@ export async function aceptarInvitacionAction(formData: FormData) {
       return { error: "Esta invitación ha expirado. Solicita un nuevo enlace al administrador." };
     }
 
+    const emailNormalizado = invitacion.email.trim().toLowerCase();
+    const siteUrl = await getSiteUrl();
     const supabase = await createClient();
 
     // Cerrar sesión previa si hubiera otra cuenta abierta en el mismo navegador
     await supabase.auth.signOut();
 
     const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-      email: invitacion.email,
+      email: emailNormalizado,
       password,
       options: {
+        emailRedirectTo: `${siteUrl}/auth/callback?next=/`,
         data: {
           nombre,
           empresaId: invitacion.empresaId,
@@ -54,7 +59,7 @@ export async function aceptarInvitacionAction(formData: FormData) {
     });
 
     if (signUpError) {
-      return { error: signUpError.message };
+      return { error: translateAuthError(signUpError.message) };
     }
 
     const authUser = signUpData.user;
@@ -62,9 +67,16 @@ export async function aceptarInvitacionAction(formData: FormData) {
       return { error: "No se pudo crear el usuario de autenticación." };
     }
 
+    if (authUser.identities && authUser.identities.length === 0) {
+      return {
+        error:
+          'Este correo ya está registrado. Inicia sesión o usa "¿Olvidaste tu contraseña?" en la pantalla de acceso.',
+      };
+    }
+
     await prisma.$transaction([
       prisma.usuario.upsert({
-        where: { email: invitacion.email },
+        where: { email: emailNormalizado },
         update: {
           id: authUser.id,
           nombre,
@@ -73,7 +85,7 @@ export async function aceptarInvitacionAction(formData: FormData) {
         },
         create: {
           id: authUser.id,
-          email: invitacion.email,
+          email: emailNormalizado,
           nombre,
           rol: invitacion.rol,
           empresaId: invitacion.empresaId,
@@ -89,9 +101,14 @@ export async function aceptarInvitacionAction(formData: FormData) {
     ]);
 
     revalidatePath("/", "layout");
-    return { success: true };
-  } catch (err: any) {
+    return {
+      success: true,
+      needsEmailConfirmation: !signUpData.session,
+      email: emailNormalizado,
+    };
+  } catch (err: unknown) {
     console.error("Error en aceptarInvitacionAction:", err);
-    return { error: err?.message || "Error al procesar la invitación." };
+    const msg = err instanceof Error ? err.message : undefined;
+    return { error: translateAuthError(msg) || "Error al procesar la invitación." };
   }
 }

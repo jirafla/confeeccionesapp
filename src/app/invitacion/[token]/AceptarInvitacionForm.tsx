@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { aceptarInvitacionAction } from "./actions";
+import { resendConfirmationEmail } from "@/app/login/actions";
 import { toast } from "sonner";
-import { ShieldCheck, Lock, User, Mail } from "lucide-react";
+import { ShieldCheck, Lock, User, Mail, MailCheck, RefreshCw } from "lucide-react";
 
 export default function AceptarInvitacionForm({
   token,
@@ -23,6 +25,49 @@ export default function AceptarInvitacionForm({
   rolDescription: string;
 }) {
   const [isPending, setIsPending] = useState(false);
+  const [confirmEmailSent, setConfirmEmailSent] = useState<string | null>(null);
+  const [isResending, setIsResending] = useState(false);
+
+  if (confirmEmailSent) {
+    return (
+      <div className="text-center space-y-4 py-2">
+        <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto">
+          <MailCheck className="w-6 h-6" />
+        </div>
+        <div className="space-y-1.5">
+          <h2 className="text-lg font-bold text-slate-900">Confirma tu correo electrónico</h2>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Tu acceso a <strong>{empresaNombre}</strong> fue configurado. Enviamos un enlace de
+            confirmación a <strong className="text-slate-900">{confirmEmailSent}</strong> para
+            activar tu cuenta.
+          </p>
+        </div>
+        <div className="space-y-2 pt-2">
+          <button
+            type="button"
+            disabled={isResending}
+            onClick={async () => {
+              setIsResending(true);
+              const r = await resendConfirmationEmail(confirmEmailSent);
+              setIsResending(false);
+              if (r?.error) toast.error(r.error);
+              else toast.success("Correo de confirmación reenviado.");
+            }}
+            className="w-full inline-flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm py-2.5 px-4 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            <RefreshCw className={`w-4 h-4 ${isResending ? "animate-spin" : ""}`} />
+            {isResending ? "Reenviando..." : "Reenviar correo de confirmación"}
+          </button>
+          <Link
+            href="/login"
+            className="block w-full bg-blue-600 text-white font-bold py-2.5 rounded-xl hover:bg-blue-700 transition-colors text-sm"
+          >
+            Ir a Iniciar Sesión
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <form
@@ -34,11 +79,16 @@ export default function AceptarInvitacionForm({
             toast.error(res.error);
             setIsPending(false);
           } else if (res?.success) {
-            toast.success("¡Cuenta activada con éxito! Redirigiendo...");
-            window.location.href = "/";
+            if (res.needsEmailConfirmation) {
+              setConfirmEmailSent(res.email || email);
+              setIsPending(false);
+            } else {
+              toast.success("¡Cuenta activada con éxito! Redirigiendo...");
+              window.location.href = "/";
+            }
           }
-        } catch (err: any) {
-          toast.error(err?.message || "Error al procesar la invitación.");
+        } catch (err: unknown) {
+          toast.error(err instanceof Error ? err.message : "Error al procesar la invitación.");
           setIsPending(false);
         }
       }}

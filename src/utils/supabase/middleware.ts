@@ -17,6 +17,28 @@ export async function updateSession(request: NextRequest) {
       return NextResponse.redirect(url)
     }
 
+    // Interceptar llegadas con parámetros de verificación/recuperación en / o /login
+    const isRootOrLogin =
+      request.nextUrl.pathname === '/' || request.nextUrl.pathname === '/login'
+    const hasAuthTokens =
+      request.nextUrl.searchParams.has('code') || request.nextUrl.searchParams.has('token_hash')
+
+    if (isRootOrLogin && hasAuthTokens) {
+      const url = request.nextUrl.clone()
+      url.pathname = '/auth/callback'
+      return NextResponse.redirect(url)
+    }
+
+    if (
+      request.nextUrl.pathname === '/' &&
+      (request.nextUrl.searchParams.has('error') || request.nextUrl.searchParams.has('error_code'))
+    ) {
+      const url = request.nextUrl.clone()
+      url.pathname = '/login'
+      url.search = '?authError=enlace_expirado'
+      return NextResponse.redirect(url)
+    }
+
     let supabaseResponse = NextResponse.next({
       request,
     })

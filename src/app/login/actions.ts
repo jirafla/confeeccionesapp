@@ -2,8 +2,11 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/utils/supabase/server'
 import { prisma } from '@/lib/prisma'
+import { getSiteUrl } from '@/lib/site-url'
+import { translateAuthError } from '@/lib/auth-errors'
 
 function checkConfig() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -19,13 +22,27 @@ function checkConfig() {
   return null
 }
 
+function createStatelessSupabase() {
+  return createSupabaseClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      auth: {
+        flowType: 'implicit',
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    }
+  )
+}
+
 export async function login(formData: FormData) {
   try {
     const configError = checkConfig()
     if (configError) return { error: configError }
 
-    const email = (formData.get('email') as string)?.trim()
-    const password = formData.get('password') as string
+    const email = ((formData.get('email') as string) || '').trim().toLowerCase()
+    const password = (formData.get('password') as string) || ''
 
     if (!email || !password) {
       return { error: 'Faltan campos por completar' }
@@ -39,35 +56,61 @@ export async function login(formData: FormData) {
     })
 
     if (error) {
-      return { error: error.message }
+      if (error.message.toLowerCase().includes('email not confirmed')) {
+        return {
+          error: translateAuthError(error.message),
+          emailNotConfirmed: true,
+          email,
+        }
+      }
+      return { error: translateAuthError(error.message) }
     }
 
     if (data.user) {
       try {
-        const dbUser = await prisma.usuario.findUnique({ where: { id: data.user.id } });
+        const userEmail = (data.user.email || email).trim().toLowerCase()
+        const dbUser = await prisma.usuario.findUnique({ where: { id: data.user.id } })
+
         if (!dbUser) {
-          const empresa = await prisma.empresa.findFirst();
-          if (empresa) {
-            await prisma.usuario.create({
-              data: {
-                id: data.user.id,
-                email: data.user.email!,
-                empresaId: empresa.id,
-                rol: "ADMIN"
-              }
-            });
+          const dbByEmail = await prisma.usuario.findUnique({ where: { email: userEmail } })
+          if (dbByEmail) {
+            await prisma.usuario.update({
+              where: { email: userEmail },
+              data: { id: data.user.id },
+            })
+          } else {
+            const metaEmpresaId =
+              typeof data.user.user_metadata?.empresaId === 'string'
+                ? data.user.user_metadata.empresaId.trim()
+                : ''
+            const empresa = metaEmpresaId
+              ? (await prisma.empresa.findUnique({ where: { id: metaEmpresaId } })) ||
+                (await prisma.empresa.findFirst())
+              : await prisma.empresa.findFirst()
+
+            if (empresa) {
+              await prisma.usuario.create({
+                data: {
+                  id: data.user.id,
+                  email: userEmail,
+                  empresaId: empresa.id,
+                  rol: metaEmpresaId ? 'OPERADOR' : 'ADMIN',
+                },
+              })
+            }
           }
         }
-      } catch (dbErr: any) {
+      } catch (dbErr) {
         console.error('Error sincronizando usuario en DB:', dbErr)
       }
     }
 
     revalidatePath('/', 'layout')
     return { success: true }
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('Error imprevisto en login:', err)
-    return { error: err?.message || 'Error del servidor al iniciar sesión.' }
+    const msg = err instanceof Error ? err.message : undefined
+    return { error: translateAuthError(msg) || 'Error del servidor al iniciar sesión.' }
   }
 }
 
@@ -76,53 +119,174 @@ export async function signup(formData: FormData) {
     const configError = checkConfig()
     if (configError) return { error: configError }
 
-    const email = (formData.get('email') as string)?.trim()
-    const password = formData.get('password') as string
-    const empresaId = (formData.get('empresaId') as string)?.trim()
-    const nuevaEmpresaNombre = (formData.get('nuevaEmpresaNombre') as string)?.trim()
+    const email = ((formData.get('email') as string) || '').trim().toLowerCase()
+    const password = (formData.get('password') as string) || ''
+    const empresaAction = (formData.get('empresaAction') as string) || 'create'
+    const rawEmpresaId = ((formData.get('empresaId') as string) || '').trim()
+    const rawNuevaEmpresa = ((formData.get('nuevaEmpresaNombre') as string) || '').trim()
 
-    if (!email || !password || (!empresaId && !nuevaEmpresaNombre)) {
-      return { error: 'Faltan campos por completar' }
+    const empresaId = empresaAction === 'join' ? rawEmpresaId : ''
+    const nuevaEmpresaNombre = empresaAction === 'create' ? rawNuevaEmpresa : ''
+
+    if (!email || !email.includes('@') || !password) {
+      return { error: 'Ingresa un correo válido y una contraseña.' }
     }
 
-    let empresa = null;
+    if (password.length < 6) {
+      return { error: 'La contraseña debe tener al menos 6 caracteres.' }
+    }
 
+    if (empresaAction === 'create' && !nuevaEmpresaNombre) {
+      return { error: 'Ingresa el nombre de tu empresa.' }
+    }
+
+    if (empresaAction === 'join' && !empresaId) {
+      return { error: 'Ingresa el ID de invitación de la empresa.' }
+    }
+
+    const existingUser = await prisma.usuario.findUnique({ where: { email } })
+    if (existingUser) {
+      return {
+        error:
+          'Ya existe una cuenta registrada con este correo. Intenta iniciar sesión o restablecer tu contraseña.',
+      }
+    }
+
+    let empresa = null
     if (empresaId) {
-      empresa = await prisma.empresa.findUnique({ where: { id: empresaId } });
-      if (!empresa) return { error: 'El ID de Invitación no existe' };
+      empresa = await prisma.empresa.findUnique({ where: { id: empresaId } })
+      if (!empresa) return { error: 'El ID de Invitación no existe' }
     }
 
+    const siteUrl = await getSiteUrl()
     const supabase = await createClient()
-    const { data, error } = await supabase.auth.signUp({ email, password })
 
-    if (error) return { error: error.message }
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: `${siteUrl}/auth/callback?next=/`,
+        data: {
+          ...(empresaId ? { empresaId } : {}),
+          ...(nuevaEmpresaNombre ? { nuevaEmpresaNombre } : {}),
+        },
+      },
+    })
+
+    if (error) return { error: translateAuthError(error.message) }
 
     if (!data.user) {
       return { error: 'No se pudo crear el usuario en Supabase Auth.' }
     }
 
-    if (!empresa && nuevaEmpresaNombre) {
-      empresa = await prisma.empresa.create({
-        data: { nombre: nuevaEmpresaNombre }
-      });
+    if (data.user.identities && data.user.identities.length === 0) {
+      return {
+        error:
+          'Ya existe una cuenta registrada con este correo. Intenta iniciar sesión o restablecer tu contraseña.',
+      }
     }
 
-    if (empresa) {
-      await prisma.usuario.create({
-        data: {
-          id: data.user.id,
-          email: data.user.email!,
-          empresaId: empresa.id,
-          rol: empresaId ? "OPERADOR" : "ADMIN"
-        }
-      });
-    }
+    const authUser = data.user
+
+    await prisma.$transaction(async (tx) => {
+      let targetEmpresaId = empresa?.id || ''
+
+      if (!targetEmpresaId && nuevaEmpresaNombre) {
+        const createdEmpresa = await tx.empresa.create({
+          data: { nombre: nuevaEmpresaNombre },
+        })
+        targetEmpresaId = createdEmpresa.id
+      }
+
+      if (targetEmpresaId) {
+        await tx.usuario.upsert({
+          where: { email },
+          create: {
+            id: authUser.id,
+            email,
+            empresaId: targetEmpresaId,
+            rol: empresaId ? 'OPERADOR' : 'ADMIN',
+          },
+          update: {
+            id: authUser.id,
+            empresaId: targetEmpresaId,
+          },
+        })
+      }
+    })
 
     revalidatePath('/', 'layout')
-    return { success: true }
-  } catch (err: any) {
+    return {
+      success: true,
+      needsEmailConfirmation: !data.session,
+      email,
+    }
+  } catch (err: unknown) {
     console.error('Error imprevisto en signup:', err)
-    return { error: err?.message || 'Error del servidor al registrarse.' }
+    const msg = err instanceof Error ? err.message : undefined
+    return { error: translateAuthError(msg) || 'Error del servidor al registrarse.' }
+  }
+}
+
+export async function requestPasswordReset(formData: FormData) {
+  try {
+    const configError = checkConfig()
+    if (configError) return { error: configError }
+
+    const email = ((formData.get('email') as string) || '').trim().toLowerCase()
+    if (!email || !email.includes('@')) {
+      return { error: 'Ingresa un correo electrónico válido.' }
+    }
+
+    const siteUrl = await getSiteUrl()
+    const supabase = createStatelessSupabase()
+
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${siteUrl}/auth/actualizar-password`,
+    })
+
+    if (error) {
+      return { error: translateAuthError(error.message) }
+    }
+
+    return { success: true, email }
+  } catch (err: unknown) {
+    console.error('Error en requestPasswordReset:', err)
+    const msg = err instanceof Error ? err.message : undefined
+    return { error: translateAuthError(msg) }
+  }
+}
+
+export async function resendConfirmationEmail(emailInput: string) {
+  try {
+    const configError = checkConfig()
+    if (configError) return { error: configError }
+
+    const email = (emailInput || '').trim().toLowerCase()
+    if (!email || !email.includes('@')) {
+      return { error: 'Ingresa un correo electrónico válido.' }
+    }
+
+    const siteUrl = await getSiteUrl()
+    const supabase = await createClient()
+
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email,
+      options: {
+        emailRedirectTo: `${siteUrl}/auth/callback?next=/`,
+      },
+    })
+
+    if (error) {
+      return { error: translateAuthError(error.message) }
+    }
+
+    return { success: true }
+  } catch (err: unknown) {
+    console.error('Error en resendConfirmationEmail:', err)
+    const msg = err instanceof Error ? err.message : undefined
+    return { error: translateAuthError(msg) }
   }
 }
 

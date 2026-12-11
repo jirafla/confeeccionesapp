@@ -1,9 +1,10 @@
 import { requireAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { Building2, Users, UserPlus, ShieldCheck } from "lucide-react";
+import { Building2, Users, UserPlus, ShieldCheck, KeyRound } from "lucide-react";
 import UpdateEmpresaForm from "./UpdateEmpresaForm";
 import InvitarColaboradorForm from "./InvitarColaboradorForm";
 import EquipoList from "./EquipoList";
+import CambiarPasswordForm from "./CambiarPasswordForm";
 import { canManageUsers, getRoleInfo } from "@/lib/permissions";
 
 export default async function Configuracion() {
@@ -96,6 +97,22 @@ export default async function Configuracion() {
               currentUserId={user.id}
               esAdmin={esAdmin}
             />
+          </section>
+
+          <section className="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200/80 space-y-5">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center">
+                <KeyRound className="w-5 h-5 text-amber-600" />
+              </div>
+              <div>
+                <h2 className="font-bold text-slate-900">Seguridad de tu Cuenta</h2>
+                <p className="text-xs text-slate-500">
+                  Cambia tu contraseña actual de acceso ({user.email})
+                </p>
+              </div>
+            </div>
+
+            <CambiarPasswordForm />
           </section>
         </div>
 
