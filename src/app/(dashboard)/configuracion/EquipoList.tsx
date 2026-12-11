@@ -33,7 +33,7 @@ export default function EquipoList({
 
   return (
     <>
-      <ul className="space-y-2.5">
+      <ul className="divide-y divide-slate-100">
         {usuarios.map((u) => {
           const isSelf = u.id === currentUserId;
           const roleInfo = getRoleInfo(u.rol);
@@ -41,10 +41,10 @@ export default function EquipoList({
           return (
             <li
               key={u.id}
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-slate-50 rounded-xl border border-slate-100"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3.5 hover:bg-slate-50/70 transition-colors"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center text-sm font-bold text-slate-600 uppercase shrink-0">
+                <div className="w-9 h-9 rounded-full bg-blue-50/70 border border-blue-100 flex items-center justify-center text-sm font-bold text-blue-700 uppercase shrink-0">
                   {(u.nombre || u.email).charAt(0)}
                 </div>
                 <div className="min-w-0">
@@ -53,7 +53,7 @@ export default function EquipoList({
                       {u.nombre || u.email}
                     </p>
                     {isSelf && (
-                      <span className="px-2 py-0.5 bg-blue-50 text-blue-700 ring-1 ring-blue-200 text-[10px] font-bold rounded-full">
+                      <span className="px-2 py-0.5 bg-blue-50 text-blue-700 ring-1 ring-blue-200 text-[10px] font-bold rounded-full shrink-0">
                         Tú
                       </span>
                     )}
@@ -65,20 +65,17 @@ export default function EquipoList({
               </div>
 
               <div className="flex items-center justify-end gap-2 shrink-0">
-                {esAdmin && (
-                  <button
-                    type="button"
-                    disabled={loadingId === u.id}
-                    onClick={() => setResetTarget(u)}
-                    title="Enviar enlace para restablecer contraseña"
-                    className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
-                  >
-                    <KeyRound className="w-4 h-4" />
-                  </button>
-                )}
-
                 {esAdmin && !isSelf ? (
                   <>
+                    <button
+                      type="button"
+                      disabled={loadingId === u.id}
+                      onClick={() => setResetTarget(u)}
+                      title="Enviar enlace para restablecer contraseña"
+                      className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                    >
+                      <KeyRound className="w-4 h-4" />
+                    </button>
                     <select
                       disabled={loadingId === u.id}
                       value={u.rol}
@@ -90,7 +87,7 @@ export default function EquipoList({
                         if (res?.error) toast.error(res.error);
                         else toast.success(`Rol actualizado a ${getRoleInfo(nuevoRol).label}`);
                       }}
-                      className="text-xs font-bold rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-800 focus:border-blue-500 outline-none"
+                      className="text-xs font-bold rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-800 focus:border-blue-500 outline-none cursor-pointer"
                     >
                       <option value="OPERADOR">Operador</option>
                       <option value="SUPERVISOR">Supervisor</option>

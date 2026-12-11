@@ -5,11 +5,54 @@ import { cambiarMiPasswordAction } from "./actions";
 import { toast } from "sonner";
 import { Lock, Eye, EyeOff } from "lucide-react";
 
+const inputCls =
+  "w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white pl-10 pr-10 py-2.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all";
+
+function PasswordField({
+  label,
+  name,
+  autoComplete,
+  placeholder,
+  minLength,
+}: {
+  label: string;
+  name: string;
+  autoComplete: string;
+  placeholder: string;
+  minLength?: number;
+}) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div>
+      <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+        {label} <span className="text-rose-500">*</span>
+      </label>
+      <div className="relative">
+        <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <input
+          type={visible ? "text" : "password"}
+          name={name}
+          required
+          minLength={minLength}
+          autoComplete={autoComplete}
+          placeholder={placeholder}
+          className={inputCls}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((v) => !v)}
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+          aria-label={visible ? "Ocultar contraseña" : "Ver contraseña"}
+        >
+          {visible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function CambiarPasswordForm() {
   const [isPending, setIsPending] = useState(false);
-  const [showCurrent, setShowCurrent] = useState(false);
-  const [showNew, setShowNew] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
   return (
@@ -28,92 +71,39 @@ export default function CambiarPasswordForm() {
       }}
       className="space-y-4"
     >
-      <div>
-        <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
-          Contraseña Actual <span className="text-rose-500">*</span>
-        </label>
-        <div className="relative">
-          <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type={showCurrent ? "text" : "password"}
-            name="currentPassword"
-            required
-            autoComplete="current-password"
-            placeholder="••••••••"
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-10 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
-          />
-          <button
-            type="button"
-            onClick={() => setShowCurrent((p) => !p)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
-            aria-label={showCurrent ? "Ocultar contraseña" : "Ver contraseña"}
-          >
-            {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-          </button>
-        </div>
+      <PasswordField
+        label="Contraseña actual"
+        name="currentPassword"
+        autoComplete="current-password"
+        placeholder="••••••••"
+      />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <PasswordField
+          label="Nueva contraseña"
+          name="newPassword"
+          minLength={6}
+          autoComplete="new-password"
+          placeholder="Mínimo 6 caracteres"
+        />
+        <PasswordField
+          label="Confirmar nueva contraseña"
+          name="confirmPassword"
+          minLength={6}
+          autoComplete="new-password"
+          placeholder="Repite la nueva contraseña"
+        />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
-            Nueva Contraseña <span className="text-rose-500">*</span>
-          </label>
-          <div className="relative">
-            <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type={showNew ? "text" : "password"}
-              name="newPassword"
-              required
-              minLength={6}
-              autoComplete="new-password"
-              placeholder="Mínimo 6 caracteres"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-10 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
-            />
-            <button
-              type="button"
-              onClick={() => setShowNew((p) => !p)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
-              aria-label={showNew ? "Ocultar contraseña" : "Ver contraseña"}
-            >
-              {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
-          </div>
-        </div>
-
-        <div>
-          <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
-            Confirmar Nueva <span className="text-rose-500">*</span>
-          </label>
-          <div className="relative">
-            <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type={showConfirm ? "text" : "password"}
-              name="confirmPassword"
-              required
-              minLength={6}
-              autoComplete="new-password"
-              placeholder="Repite la nueva"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-10 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
-            />
-            <button
-              type="button"
-              onClick={() => setShowConfirm((p) => !p)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
-              aria-label={showConfirm ? "Ocultar contraseña" : "Ver contraseña"}
-            >
-              {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
-          </div>
-        </div>
+      <div className="pt-4 border-t border-slate-100 flex justify-end">
+        <button
+          type="submit"
+          disabled={isPending}
+          className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+        >
+          {isPending ? "Actualizando..." : "Actualizar contraseña"}
+        </button>
       </div>
-
-      <button
-        type="submit"
-        disabled={isPending}
-        className="w-full sm:w-auto bg-slate-900 text-white font-semibold text-sm py-2.5 px-5 rounded-xl hover:bg-slate-800 transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
-      >
-        {isPending ? "Actualizando..." : "Actualizar contraseña"}
-      </button>
     </form>
   );
 }
