@@ -14,7 +14,7 @@ export default async function LoginPage({
       : 'login'
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex flex-col items-center justify-center p-4">
+    <div className="min-h-screen bg-slate-50 bg-[radial-gradient(ellipse_at_top,_rgba(37,99,235,0.08),_transparent_55%)] flex flex-col items-center justify-center p-4">
       <LoginForm initialMode={initialMode} authError={params.authError} />
     </div>
   )

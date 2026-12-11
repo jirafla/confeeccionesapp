@@ -8,7 +8,7 @@ import {
 } from "./actions";
 import { getRoleInfo, RolUsuario } from "@/lib/permissions";
 import { toast } from "sonner";
-import { Trash2, KeyRound, Mail, X } from "lucide-react";
+import { Trash2, KeyRound, Mail, X, AlertTriangle } from "lucide-react";
 import ModalPortal from "@/components/ModalPortal";
 
 type UsuarioItem = {
@@ -30,6 +30,8 @@ export default function EquipoList({
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [resetTarget, setResetTarget] = useState<UsuarioItem | null>(null);
   const [sendingReset, setSendingReset] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<UsuarioItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   return (
     <>
@@ -96,14 +98,7 @@ export default function EquipoList({
                     <button
                       type="button"
                       disabled={loadingId === u.id}
-                      onClick={async () => {
-                        if (!confirm(`¿Eliminar a ${u.nombre || u.email} del equipo?`)) return;
-                        setLoadingId(u.id);
-                        const res = await eliminarUsuarioEquipoAction(u.id);
-                        setLoadingId(null);
-                        if (res?.error) toast.error(res.error);
-                        else toast.success("Colaborador eliminado del equipo");
-                      }}
+                      onClick={() => setDeleteTarget(u)}
                       title="Eliminar del equipo"
                       className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                     >
@@ -122,7 +117,7 @@ export default function EquipoList({
       </ul>
 
       {resetTarget && (
-        <ModalPortal>
+        <ModalPortal onClose={() => !sendingReset && setResetTarget(null)}>
           <div
             className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200"
             onClick={() => !sendingReset && setResetTarget(null)}
@@ -180,6 +175,78 @@ export default function EquipoList({
                   className="flex-1 bg-blue-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-700 transition-all shadow-sm disabled:opacity-50 cursor-pointer"
                 >
                   {sendingReset ? "Enviando..." : "Enviar enlace"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {deleteTarget && (
+        <ModalPortal onClose={() => !deleting && setDeleteTarget(null)}>
+          <div
+            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200"
+            onClick={() => !deleting && setDeleteTarget(null)}
+          >
+            <div
+              className="bg-white rounded-t-3xl sm:rounded-2xl shadow-xl w-full sm:max-w-sm p-6 animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200 text-left"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3 mb-4">
+                <div className="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => setDeleteTarget(null)}
+                  className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <h3 className="text-lg font-bold text-slate-900 mb-1.5">
+                ¿Eliminar colaborador?
+              </h3>
+              <p className="text-sm text-slate-500 mb-6 leading-relaxed">
+                Estás a punto de retirar del equipo a{" "}
+                <strong className="text-slate-800">
+                  {deleteTarget.nombre || deleteTarget.email}
+                </strong>
+                {deleteTarget.nombre ? ` (${deleteTarget.email})` : ""}. Perderá el acceso a la
+                empresa de inmediato.
+              </p>
+
+              <div className="flex flex-col-reverse sm:flex-row gap-2.5">
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => setDeleteTarget(null)}
+                  className="flex-1 bg-slate-100 text-slate-700 px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-200 transition-all cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={async () => {
+                    const target = deleteTarget;
+                    setDeleting(true);
+                    setLoadingId(target.id);
+                    const res = await eliminarUsuarioEquipoAction(target.id);
+                    setDeleting(false);
+                    setLoadingId(null);
+                    if (res?.error) {
+                      toast.error(res.error);
+                    } else {
+                      toast.success("Colaborador eliminado del equipo");
+                      setDeleteTarget(null);
+                    }
+                  }}
+                  className="flex-1 bg-rose-600 text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-rose-700 transition-all shadow-sm disabled:opacity-50 cursor-pointer"
+                >
+                  {deleting ? "Eliminando..." : "Sí, eliminar"}
                 </button>
               </div>
             </div>

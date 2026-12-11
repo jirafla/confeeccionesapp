@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useTransition, useState, useEffect } from "react";
 
@@ -9,30 +9,45 @@ export default function BuscadorHistorial() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
-  const [query, setQuery] = useState(searchParams.get("q") || "");
+  const urlQ = searchParams.get("q") || "";
+  const [prevUrlQ, setPrevUrlQ] = useState(urlQ);
+  const [lastPushed, setLastPushed] = useState<string | null>(null);
+  const [query, setQuery] = useState(urlQ);
 
-  // Debounce logic: solo navegar si cambió el texto buscado respecto a la URL
+  if (urlQ !== prevUrlQ) {
+    setPrevUrlQ(urlQ);
+    if (urlQ !== lastPushed) {
+      setQuery(urlQ);
+    }
+  }
+
+  const pushSearch = (texto: string) => {
+    const trimmed = texto.trim();
+    setLastPushed(trimmed);
+    const params = new URLSearchParams(searchParams.toString());
+    if (trimmed) {
+      params.set("q", trimmed);
+    } else {
+      params.delete("q");
+    }
+    params.set("p", "1");
+
+    startTransition(() => {
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    });
+  };
+
   useEffect(() => {
-    const currentQ = searchParams.get("q") || "";
-    if (query === currentQ) return;
+    if (query.trim() === urlQ) return;
 
     const timeoutId = setTimeout(() => {
-      const params = new URLSearchParams(searchParams.toString());
-      if (query.trim()) {
-        params.set("q", query.trim());
-      } else {
-        params.delete("q");
-      }
-      params.set("p", "1"); // Reset page on search
-
-      startTransition(() => {
-        const qs = params.toString();
-        router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-      });
-    }, 400);
+      pushSearch(query);
+    }, 350);
 
     return () => clearTimeout(timeoutId);
-  }, [query, pathname, router, searchParams]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query]);
 
   return (
     <div className="relative w-full sm:w-72">
@@ -41,11 +56,24 @@ export default function BuscadorHistorial() {
       </div>
       <input
         type="text"
-        placeholder="Buscar cliente o referencia..."
+        placeholder="Buscar referencia, taller o cliente..."
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500 transition-all"
+        className="w-full pl-9 pr-8 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500 transition-all"
       />
+      {query && (
+        <button
+          type="button"
+          onClick={() => {
+            setQuery("");
+            pushSearch("");
+          }}
+          aria-label="Limpiar búsqueda"
+          className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      )}
     </div>
   );
 }

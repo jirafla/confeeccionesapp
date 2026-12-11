@@ -1,10 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Phone, MapPin, Search, Calendar, Factory, Star, MessageCircle } from "lucide-react";
+import { ArrowLeft, Phone, MapPin, Calendar, Factory, Star, MessageCircle } from "lucide-react";
 import TallerEditModal from "@/components/TallerEditModal";
 import DeleteConfirmModal from "@/components/DeleteConfirmModal";
 import EmptyState from "@/components/EmptyState";
+import SearchInput from "@/components/SearchInput";
 import { nombreOrden } from "@/lib/ordenes";
 import { getCapacidadInfo, getEstadoFechaLote, getContactoLinks } from "@/lib/talleres";
 
@@ -167,16 +168,9 @@ export default async function DetalleTaller({
         <div className="lg:col-span-2 space-y-4">
           <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mb-2">
             <h2 className="text-lg sm:text-xl font-bold text-slate-900">Asignaciones ({taller.asignaciones.length})</h2>
-            <form method="GET" className="relative">
-              <input 
-                type="search" 
-                name="q"
-                defaultValue={q}
-                placeholder="Buscar orden, cliente o estado..." 
-                className="w-full sm:w-64 pl-9 pr-4 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all shadow-sm"
-              />
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            </form>
+            <div className="w-full sm:w-72">
+              <SearchInput placeholder="Buscar orden, cliente o estado..." />
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3.5 sm:gap-4">

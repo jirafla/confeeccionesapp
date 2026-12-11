@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState, useTransition } from "react";
 import { Search, Scissors, Shirt, PackageCheck, Layers, X } from "lucide-react";
 import { useRouter, usePathname } from "next/navigation";
 
@@ -23,14 +24,39 @@ export default function OrdenesFiltros({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const [isPending, startTransition] = useTransition();
+  const [prevQ, setPrevQ] = useState(q);
+  const [lastPushed, setLastPushed] = useState<string | null>(null);
+  const [searchText, setSearchText] = useState(q);
+
+  if (q !== prevQ) {
+    setPrevQ(q);
+    if (q !== lastPushed) {
+      setSearchText(q);
+    }
+  }
 
   const navegar = (cambios: Record<string, string>) => {
     const params = new URLSearchParams();
-    const valores = { q, cliente: clienteId, estado: estadoFiltro, ...cambios };
-    Object.entries(valores).forEach(([k, v]) => v && params.set(k, v));
+    const valores = { q: searchText, cliente: clienteId, estado: estadoFiltro, ...cambios };
+    if ("q" in cambios) {
+      setLastPushed(valores.q.trim());
+    }
+    Object.entries(valores).forEach(([k, v]) => v.trim() && params.set(k, v.trim()));
     const qs = params.toString();
-    router.push(qs ? `${pathname}?${qs}` : pathname);
+    startTransition(() => {
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    });
   };
+
+  useEffect(() => {
+    if (searchText.trim() === q) return;
+    const timeout = setTimeout(() => {
+      navegar({ q: searchText });
+    }, 300);
+    return () => clearTimeout(timeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchText]);
 
   const hayFiltros = Boolean(q || clienteId || estadoFiltro);
 
@@ -61,7 +87,13 @@ export default function OrdenesFiltros({
         {hayFiltros && (
           <button
             type="button"
-            onClick={() => router.push(pathname)}
+            onClick={() => {
+              setLastPushed("");
+              setSearchText("");
+              startTransition(() => {
+                router.push(pathname);
+              });
+            }}
             className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 transition-colors shrink-0 ml-auto cursor-pointer"
             title="Limpiar filtros"
           >
@@ -74,20 +106,38 @@ export default function OrdenesFiltros({
       {/* Buscador y Selector de Cliente */}
       <div className="bg-white p-2 rounded-2xl shadow-sm border border-slate-200/70 flex flex-col sm:flex-row sm:items-center gap-2">
         <form
-          className="flex items-center flex-1 px-2"
+          className="relative flex items-center flex-1"
           onSubmit={(e) => {
             e.preventDefault();
-            navegar({ q: (new FormData(e.currentTarget).get("q") as string).trim() });
+            navegar({ q: searchText });
           }}
         >
-          <Search className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400 mr-2 shrink-0" />
-          <input
-            type="search"
-            name="q"
-            defaultValue={q}
-            placeholder="Buscar orden (5370-1), referencia o cliente..."
-            className="w-full bg-transparent border-none focus:ring-0 text-sm outline-none py-1.5 sm:py-2"
+          <Search
+            className={`w-4 h-4 absolute left-3 pointer-events-none ${
+              isPending ? "text-blue-500 animate-pulse" : "text-slate-400"
+            }`}
           />
+          <input
+            type="text"
+            name="q"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            placeholder="Buscar orden (5370-1), referencia o cliente..."
+            className="w-full bg-transparent border-none focus:ring-0 text-sm outline-none py-2 pl-9 pr-8"
+          />
+          {searchText && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchText("");
+                navegar({ q: "" });
+              }}
+              aria-label="Limpiar búsqueda"
+              className="absolute right-2.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </form>
 
         <div className="flex gap-2 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100">
@@ -106,4 +156,3 @@ export default function OrdenesFiltros({
     </div>
   );
 }
-

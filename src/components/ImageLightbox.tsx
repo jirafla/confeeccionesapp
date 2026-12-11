@@ -21,7 +21,7 @@ export default function ImageLightbox({ src, alt, className }: { src: string; al
       </div>
 
       {isOpen && (
-        <ModalPortal>
+        <ModalPortal onClose={() => setIsOpen(false)}>
           <div 
             className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/90 backdrop-blur-sm animate-in fade-in duration-200"
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIsOpen(false); }}

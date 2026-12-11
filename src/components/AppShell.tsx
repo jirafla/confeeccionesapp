@@ -17,8 +17,17 @@ import {
 import { logout } from "@/app/login/actions";
 import PwaInstallButton from "./PwaInstallButton";
 import NotificationCenter from "./NotificationCenter";
+import { toast } from "sonner";
 
-export default function AppShell({ children }: { children: React.ReactNode }) {
+export default function AppShell({
+  children,
+  empresaNombre,
+  userRolLabel,
+}: {
+  children: React.ReactNode;
+  empresaNombre?: string;
+  userRolLabel?: string;
+}) {
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -26,6 +35,17 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     const saved = localStorage.getItem("sidebar_collapsed");
     if (saved !== null) {
       setIsCollapsed(saved === "true");
+    }
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("verified") === "1") {
+      toast.success("¡Correo confirmado! Bienvenido a Confección.");
+      params.delete("verified");
+      const qs = params.toString();
+      const cleanUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+      window.history.replaceState(null, "", cleanUrl);
     }
   }, []);
 
@@ -62,12 +82,21 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <Link 
             href="/" 
             className="font-bold text-base tracking-tight text-slate-900 flex items-center gap-2.5 min-w-0" 
-            title="Confección"
+            title={empresaNombre ? `Confección · ${empresaNombre}` : "Confección"}
           >
             <div className="w-8 h-8 bg-blue-600 text-white rounded-xl flex items-center justify-center font-bold shadow-xs shrink-0 text-sm">
               C
             </div>
-            {!isCollapsed && <span className="truncate">Confección</span>}
+            {!isCollapsed && (
+              <div className="min-w-0">
+                <span className="block truncate leading-tight">Confección</span>
+                {empresaNombre && (
+                  <span className="block text-[11px] font-medium text-slate-400 truncate leading-tight mt-0.5">
+                    {empresaNombre}
+                  </span>
+                )}
+              </div>
+            )}
           </Link>
 
           {!isCollapsed && (
@@ -124,7 +153,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <button 
               type="submit" 
               title={isCollapsed ? "Cerrar sesión" : undefined}
-              className={`w-full flex items-center ${
+              className={`group w-full flex items-center ${
                 isCollapsed ? "justify-center p-2.5" : "gap-3 px-3.5 py-2.5"
               } text-sm font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50/70 rounded-xl transition-colors cursor-pointer`}
             >
@@ -132,6 +161,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               {!isCollapsed && <span className="truncate">Cerrar sesión</span>}
             </button>
           </form>
+          {!isCollapsed && userRolLabel && (
+            <div className="px-3.5 pt-2 flex items-center justify-between text-[11px] text-slate-400">
+              <span className="truncate">Rol activo</span>
+              <span className="font-semibold text-slate-500 shrink-0">{userRolLabel}</span>
+            </div>
+          )}
         </div>
       </aside>
 

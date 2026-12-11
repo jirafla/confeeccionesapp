@@ -59,16 +59,9 @@ export default async function ReferenciaDetalle({ params }: { params: Promise<{ 
           </Link>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-slate-400 uppercase tracking-wider truncate">Referencia</p>
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <h1 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight truncate" title={referencia.codigo}>
-                {referencia.codigo}
-              </h1>
-              {referencia.nombrePrenda && (
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200 truncate max-w-[160px] sm:max-w-xs">
-                  {referencia.nombrePrenda}
-                </span>
-              )}
-            </div>
+            <h1 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight truncate" title={referencia.codigo}>
+              {referencia.codigo}
+            </h1>
             {referencia.nombrePrenda && (
               <p className="text-sm text-slate-500 mt-0.5 truncate">{referencia.nombrePrenda}</p>
             )}
@@ -218,7 +211,7 @@ export default async function ReferenciaDetalle({ params }: { params: Promise<{ 
               <h2 className="font-semibold text-slate-900">
                 Órdenes de esta referencia <span className="text-slate-400 font-medium">({ordenes.length})</span>
               </h2>
-              <Link href="/ordenes/nuevo" className="text-sm font-semibold text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded-lg flex items-center gap-1">
+              <Link href={`/ordenes/nuevo?referenciaId=${referencia.id}`} className="text-sm font-semibold text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded-lg flex items-center gap-1">
                 <Plus className="w-4 h-4" /> Nueva
               </Link>
             </div>

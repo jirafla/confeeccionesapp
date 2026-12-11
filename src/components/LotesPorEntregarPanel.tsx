@@ -109,7 +109,7 @@ export default function LotesPorEntregarPanel({
     : lotes;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+    <div id="entregas-talleres" className="scroll-mt-20 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
       {/* CABECERA CON PESTAÑAS Y BUSCADOR */}
       <div className="p-4 sm:px-6 sm:py-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 bg-slate-50/50">
         <div className="flex items-center gap-1.5 bg-slate-200/60 p-1 rounded-xl self-start max-w-full overflow-x-auto no-scrollbar">

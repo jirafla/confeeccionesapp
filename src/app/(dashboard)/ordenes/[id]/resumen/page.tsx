@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import { requireAuth } from "@/lib/auth";
 import Link from "next/link";
-import { ArrowLeft, Calendar, Scissors, Factory, PackageCheck, Shirt, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Calendar, Scissors, Factory, CheckCircle2 } from "lucide-react";
 import CalculadoraCostos from "../CalculadoraCostos";
 import { nombreOrden, parseTelas, parseInsumos } from "@/lib/ordenes";
 import { canViewCosts } from "@/lib/permissions";
@@ -75,6 +75,13 @@ export default async function ResumenOrden({ params }: { params: Promise<{ id: s
             <p className="text-sm text-slate-500 mt-0.5 truncate">{orden.cliente.nombre} · {orden.cantidadTotal} prendas</p>
           </div>
         </div>
+
+        <Link
+          href={`/ordenes/${orden.id}`}
+          className="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shrink-0"
+        >
+          Ver detalle completo
+        </Link>
       </div>
 
       {/* Timeline */}
@@ -154,7 +161,7 @@ export default async function ResumenOrden({ params }: { params: Promise<{ id: s
           ordenId={orden.id}
           telas={telas}
           insumos={insumos}
-          costoCorte={orden.precioCorte || 0}
+          costoCorte={(orden.precioCorte || 0) * orden.cantidadTotal}
           costoConfeccion={orden.asignaciones.reduce((sum, a) => sum + (a.cantidadAsignada * a.precioUnitario) - (a.descuentoReproceso || 0), 0)}
           cantidadBuenas={buenas}
           costosGuardados={orden.costosMateriales}

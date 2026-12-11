@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
-import { Plus, Search, Shirt, FileText, Download } from "lucide-react";
+import { Plus, Shirt, FileText, Download } from "lucide-react";
 import EmptyState from "@/components/EmptyState";
+import SearchInput from "@/components/SearchInput";
 import { requireAuth } from "@/lib/auth";
 import ReferenciaEditModal from "@/components/ReferenciaEditModal";
 import DeleteConfirmModal from "@/components/DeleteConfirmModal";
@@ -52,16 +53,9 @@ export default async function Referencias({
         </Link>
       </div>
 
-      <form method="GET" className="bg-white p-2 rounded-2xl shadow-sm border border-slate-200/70 flex items-center gap-2 px-3">
-        <Search className="w-5 h-5 text-slate-400 shrink-0" />
-        <input
-          type="search"
-          name="q"
-          defaultValue={q}
-          placeholder="Buscar por código o prenda (ej. 5370, Vestido)..."
-          className="w-full bg-transparent border-none focus:ring-0 text-sm outline-none py-2"
-        />
-      </form>
+      <div className="bg-white p-2.5 rounded-2xl shadow-sm border border-slate-200/70">
+        <SearchInput placeholder="Buscar por código o prenda (ej. 5370, Vestido)..." />
+      </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
         {referencias.map((ref) => (

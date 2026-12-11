@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
-import { Plus, Users, Search, Phone, MessageCircle } from "lucide-react";
+import { Plus, Users, Phone, MessageCircle } from "lucide-react";
 import EmptyState from "@/components/EmptyState";
+import SearchInput from "@/components/SearchInput";
 import { requireAuth } from "@/lib/auth";
 import ClienteEditModal from "@/components/ClienteEditModal";
 import DeleteConfirmModal from "@/components/DeleteConfirmModal";
@@ -54,17 +55,8 @@ export default async function Clientes({
         </Link>
       </div>
 
-      <div className="bg-white p-2.5 rounded-2xl shadow-sm border border-slate-200/70 flex items-center gap-2 px-3">
-        <Search className="w-5 h-5 text-slate-400 shrink-0" />
-        <form className="flex-1" method="GET">
-          <input 
-            type="search" 
-            name="q"
-            defaultValue={q}
-            placeholder="Buscar por nombre o teléfono..." 
-            className="w-full bg-transparent border-none focus:ring-0 text-sm outline-none py-1.5"
-          />
-        </form>
+      <div className="bg-white p-2.5 rounded-2xl shadow-sm border border-slate-200/70">
+        <SearchInput placeholder="Buscar por nombre o teléfono..." />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5">

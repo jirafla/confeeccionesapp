@@ -286,7 +286,7 @@ export default function NotificationCenter({
       )}
 
       {isOpen && (
-        <ModalPortal>
+        <ModalPortal onClose={() => setIsOpen(false)}>
           <div
             className="fixed inset-0 z-[110] bg-slate-900/30 backdrop-blur-[2px] animate-in fade-in duration-200 flex justify-end"
             onClick={() => setIsOpen(false)}

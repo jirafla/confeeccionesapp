@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Smartphone, Download, Share, PlusSquare, MoreVertical, X } from "lucide-react";
+import ModalPortal from "./ModalPortal";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -140,10 +141,11 @@ export default function PwaInstallButton({
       )}
 
       {showModal && (
-        <div
-          className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
-          onClick={() => setShowModal(false)}
-        >
+        <ModalPortal onClose={() => setShowModal(false)}>
+          <div
+            className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
+            onClick={() => setShowModal(false)}
+          >
           <div
             className="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl w-full sm:max-w-md p-6 space-y-5 animate-in slide-in-from-bottom-4 duration-200"
             onClick={(e) => e.stopPropagation()}
@@ -244,7 +246,8 @@ export default function PwaInstallButton({
               Entendido
             </button>
           </div>
-        </div>
+          </div>
+        </ModalPortal>
       )}
     </>
   );

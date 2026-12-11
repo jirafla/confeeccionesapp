@@ -10,6 +10,7 @@ import {
   Shirt,
   Calendar,
   AlertCircle,
+  AlertTriangle,
   Scissors
 } from "lucide-react";
 import DashboardCharts from "@/components/DashboardCharts";
@@ -115,6 +116,12 @@ export default async function Home(props: {
     )
     .sort((a, b) => new Date(a.fechaEntregaEsperada).getTime() - new Date(b.fechaEntregaEsperada).getTime());
 
+  const finDeHoy = new Date();
+  finDeHoy.setHours(23, 59, 59, 999);
+  const lotesUrgentesCount = lotesPendientesDashboard.filter(
+    (l) => new Date(l.fechaEntregaEsperada) <= finDeHoy
+  ).length;
+
   // Órdenes entregadas en el Mes y Año seleccionados
   const ordenesEntregadasMes = ordenes.filter(o => {
     if (o.estado !== "ENTREGADO") return false;
@@ -156,7 +163,8 @@ export default async function Home(props: {
         OR: [
           { referencia: { nombrePrenda: { contains: query, mode: 'insensitive' as const } } },
           { referencia: { codigo: { contains: query, mode: 'insensitive' as const } } },
-          { cliente: { nombre: { contains: query, mode: 'insensitive' as const } } }
+          { cliente: { nombre: { contains: query, mode: 'insensitive' as const } } },
+          { asignaciones: { some: { taller: { nombre: { contains: query, mode: 'insensitive' as const } } } } }
         ]
       }] : [])
     ]
@@ -230,12 +238,17 @@ export default async function Home(props: {
 
       {/* SECCIÓN 1: KPIS DE TALLERES */}
       <div>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
-            <Factory className="w-4 h-4 text-indigo-600" />
-            Estado de Talleres
-          </h2>
-          <Link href="/talleres" className="text-xs font-semibold text-blue-600 hover:underline">
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <h2 className="text-sm font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+              <Factory className="w-4 h-4 text-indigo-600" />
+              Estado de Talleres
+            </h2>
+            <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">
+              En tiempo real
+            </span>
+          </div>
+          <Link href="/talleres" className="text-xs font-semibold text-blue-600 hover:underline shrink-0">
             Gestionar talleres →
           </Link>
         </div>
@@ -284,28 +297,70 @@ export default async function Home(props: {
             </div>
           </div>
 
-          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Lotes en Taller</span>
-              <div className="w-8 h-8 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600">
-                <Clock className="w-4 h-4" />
+          <a
+            href="#entregas-talleres"
+            className={`group p-4 sm:p-5 rounded-2xl border shadow-sm transition-all flex flex-col justify-between ${
+              lotesUrgentesCount > 0
+                ? "bg-white border-rose-200 bg-gradient-to-br from-white to-rose-50/40 hover:border-rose-400 hover:shadow-md"
+                : "bg-white border-emerald-200/80 hover:border-emerald-300 hover:shadow-md"
+            }`}
+          >
+            <div className="flex items-center justify-between gap-1">
+              <span
+                className={`text-xs font-bold uppercase tracking-wider ${
+                  lotesUrgentesCount > 0 ? "text-rose-700" : "text-slate-500"
+                }`}
+              >
+                Entregas Hoy / Vencidas
+              </span>
+              <div
+                className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                  lotesUrgentesCount > 0
+                    ? "bg-rose-100 text-rose-600"
+                    : "bg-emerald-50 text-emerald-600"
+                }`}
+              >
+                {lotesUrgentesCount > 0 ? (
+                  <AlertTriangle className="w-4 h-4" />
+                ) : (
+                  <CheckCircle2 className="w-4 h-4" />
+                )}
               </div>
             </div>
             <div className="mt-3">
-              <p className="text-2xl sm:text-3xl font-black text-slate-900">{totalLotesEnConfeccion}</p>
-              <p className="text-xs text-slate-500 mt-1">Lotes activos confeccionándose</p>
+              <p
+                className={`text-2xl sm:text-3xl font-black ${
+                  lotesUrgentesCount > 0 ? "text-rose-600" : "text-emerald-600"
+                }`}
+              >
+                {lotesUrgentesCount}
+              </p>
+              <p
+                className={`text-xs font-medium mt-1 ${
+                  lotesUrgentesCount > 0 ? "text-rose-700" : "text-slate-500"
+                }`}
+              >
+                {lotesUrgentesCount > 0
+                  ? "Requieren seguimiento hoy"
+                  : "Sin atrasos ni entregas hoy"}
+              </p>
             </div>
-          </div>
+          </a>
         </div>
       </div>
 
       {/* SECCIÓN 2: AVANCE DE PRODUCCIÓN (CLICABLES CON FILTRO A ÓRDENES) */}
       <div>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-bold text-slate-500 uppercase tracking-wider">
-            Avance de Producción
-          </h2>
-          <Link href="/ordenes" className="text-xs font-semibold text-blue-600 hover:underline">
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <h2 className="text-sm font-bold text-slate-500 uppercase tracking-wider">
+              Avance de Producción
+            </h2>
+            <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">
+              Activos + {NOMBRES_MESES[mesSeleccionado - 1]}
+            </span>
+          </div>
+          <Link href="/ordenes" className="text-xs font-semibold text-blue-600 hover:underline shrink-0">
             Ver todas las órdenes →
           </Link>
         </div>

@@ -1,11 +1,12 @@
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
-import { Plus, ChevronRight } from "lucide-react";
+import { Plus, ChevronRight, Factory } from "lucide-react";
 import EmptyState from "@/components/EmptyState";
 import { requireAuth } from "@/lib/auth";
 import ImageLightbox from "@/components/ImageLightbox";
 import OrdenesFiltros from "@/components/OrdenesFiltros";
 import { nombreOrden, estadoOrden, parseVariantes } from "@/lib/ordenes";
+import { getEstadoFechaLote } from "@/lib/talleres";
 import type { Prisma } from "@prisma/client";
 
 export default async function Ordenes({
@@ -50,7 +51,9 @@ export default async function Ordenes({
     include: {
       cliente: true,
       referencia: true,
-      asignaciones: true
+      asignaciones: {
+        include: { taller: true }
+      }
     },
     orderBy: { createdAt: 'desc' }
   });
@@ -89,6 +92,16 @@ export default async function Ordenes({
           const nombre = nombreOrden(orden);
           const variantes = parseVariantes(orden.coloresDetalles);
           const fechaCreacion = orden.createdAt.toLocaleDateString("es-CO", { day: "2-digit", month: "short" });
+          const lotesActivos = orden.estado === "CONFECCION"
+            ? orden.asignaciones.filter((a) => a.estadoLote === "ASIGNADO")
+            : [];
+          const talleresActivos = Array.from(new Set(lotesActivos.map((a) => a.taller.nombre)));
+          const loteMasUrgente = lotesActivos
+            .slice()
+            .sort((a, b) => new Date(a.fechaEntregaEsperada).getTime() - new Date(b.fechaEntregaEsperada).getTime())[0];
+          const estadoFechaUrgente = loteMasUrgente
+            ? getEstadoFechaLote(loteMasUrgente.fechaEntregaEsperada, loteMasUrgente.estadoLote)
+            : null;
 
           return (
             <Link key={orden.id} href={`/ordenes/${orden.id}`} className="block group">
@@ -132,6 +145,33 @@ export default async function Ordenes({
                         {variantes.length > 4 && (
                           <span className="text-[10px] font-bold text-slate-400 px-1.5">
                             +{variantes.length - 4} más
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {talleresActivos.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                        {talleresActivos.slice(0, 2).map((tNombre, idx) => (
+                          <span
+                            key={idx}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50/80 text-blue-700 text-[11px] font-semibold max-w-[160px] truncate"
+                          >
+                            <Factory className="w-3 h-3 shrink-0" />
+                            <span className="truncate">{tNombre}</span>
+                          </span>
+                        ))}
+                        {talleresActivos.length > 2 && (
+                          <span className="text-[10px] font-bold text-slate-400 px-1">
+                            +{talleresActivos.length - 2} taller(es)
+                          </span>
+                        )}
+                        {estadoFechaUrgente?.urgent && (
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${estadoFechaUrgente.badgeClass}`}
+                          >
+                            <span className={`w-1.5 h-1.5 rounded-full ${estadoFechaUrgente.dotClass}`} />
+                            {estadoFechaUrgente.label}
                           </span>
                         )}
                       </div>

@@ -14,15 +14,19 @@ import {
 export default function NuevaOrden({
   clientesPromise,
   referenciasPromise,
+  initialReferenciaId = "",
 }: {
   clientesPromise: Promise<any[]>;
   referenciasPromise: Promise<any[]>;
+  initialReferenciaId?: string;
 }) {
   const clientes = use(clientesPromise);
   const referencias = use(referenciasPromise);
   const [isPending, setIsPending] = useState(false);
 
-  const [selectedReferenciaId, setSelectedReferenciaId] = useState("");
+  const [selectedReferenciaId, setSelectedReferenciaId] = useState(() =>
+    referencias.some((r) => r.id === initialReferenciaId) ? initialReferenciaId : ""
+  );
   const [detalles, setDetalles] = useState([{ color: "", cantidad: "" }]);
   const [insumosOverrides, setInsumosOverrides] = useState<Record<string, string>>({});
 
@@ -95,16 +99,16 @@ export default function NuevaOrden({
         const res = await createOrden(formData);
         setIsPending(false);
         if (res?.error) toast.error(res.error);
-      }} className="bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-gray-100 space-y-6">
+      }} className="bg-white p-5 sm:p-8 rounded-2xl shadow-sm border border-slate-200/80 space-y-6">
         
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
           <div>
-            <label htmlFor="clienteId" className="block text-sm font-semibold text-slate-700 mb-2">Cliente <span className="text-red-500">*</span></label>
+            <label htmlFor="clienteId" className="block text-sm font-semibold text-slate-700 mb-1.5">Cliente <span className="text-red-500">*</span></label>
             <select 
               name="clienteId" 
               id="clienteId" 
               required 
-              className="block w-full rounded-lg border-slate-200 bg-slate-50 text-sm py-2.5 px-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+              className="block w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm py-2.5 px-3.5 text-slate-900 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all cursor-pointer"
             >
               <option value="">Selecciona un cliente</option>
               {clientes.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
@@ -112,7 +116,7 @@ export default function NuevaOrden({
           </div>
 
           <div>
-            <label htmlFor="referenciaId" className="block text-sm font-semibold text-slate-700 mb-2">Referencia (Prenda) <span className="text-red-500">*</span></label>
+            <label htmlFor="referenciaId" className="block text-sm font-semibold text-slate-700 mb-1.5">Referencia (Prenda) <span className="text-red-500">*</span></label>
             <select 
               name="referenciaId" 
               id="referenciaId" 
@@ -122,7 +126,7 @@ export default function NuevaOrden({
                 setSelectedReferenciaId(e.target.value);
                 setInsumosOverrides({});
               }}
-              className="block w-full rounded-lg border-slate-200 bg-slate-50 text-sm py-2.5 px-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+              className="block w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm py-2.5 px-3.5 text-slate-900 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all cursor-pointer"
             >
               <option value="">Selecciona una referencia</option>
               {referencias.map(r => (
@@ -159,7 +163,7 @@ export default function NuevaOrden({
                     newDetalles[index].color = e.target.value;
                     setDetalles(newDetalles);
                   }}
-                  className="flex-1 rounded-lg border border-slate-200 bg-slate-50 text-sm py-2 px-3"
+                  className="flex-1 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm py-2.5 px-3.5 outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                 />
                 <input 
                   type="number" 
@@ -172,7 +176,7 @@ export default function NuevaOrden({
                     newDetalles[index].cantidad = e.target.value;
                     setDetalles(newDetalles);
                   }}
-                  className="w-24 rounded-lg border border-slate-200 bg-slate-50 text-sm py-2 text-center"
+                  className="w-24 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-sm py-2.5 text-center outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                 />
                 <button 
                   type="button"
@@ -318,17 +322,17 @@ export default function NuevaOrden({
           </div>
         )}
 
-        <div className="pt-6 mt-6 border-t border-gray-100 flex justify-end gap-3">
+        <div className="pt-5 mt-5 border-t border-slate-100 flex flex-col-reverse sm:flex-row justify-end gap-2.5">
           <Link 
             href="/ordenes"
-            className="px-6 py-3 rounded-xl font-medium text-slate-700 hover:bg-slate-100 transition-colors"
+            className="w-full sm:w-auto text-center px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
           >
             Cancelar
           </Link>
           <button 
             type="submit"
             disabled={isPending || cantidadTotal === 0}
-            className="bg-blue-600 text-white px-6 py-3 rounded-xl font-medium hover:bg-blue-700 transition-all shadow-sm disabled:opacity-50"
+            className="w-full sm:w-auto bg-blue-600 text-white px-6 py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-700 transition-all shadow-sm disabled:opacity-50 cursor-pointer"
           >
             {isPending ? "Creando..." : "Crear Orden"}
           </button>

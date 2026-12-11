@@ -2,50 +2,93 @@
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useTransition, useState, useEffect } from "react";
+import { Search, X } from "lucide-react";
 
-export default function SearchInput({ placeholder }: { placeholder: string }) {
+export default function SearchInput({
+  placeholder,
+  className = "",
+}: {
+  placeholder: string;
+  className?: string;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
-  
-  const initialQuery = searchParams.get("q") || "";
-  const [query, setQuery] = useState(initialQuery);
+
+  const urlQuery = searchParams.get("q") || "";
+  const [prevUrlQuery, setPrevUrlQuery] = useState(urlQuery);
+  const [lastPushed, setLastPushed] = useState<string | null>(null);
+  const [query, setQuery] = useState(urlQuery);
+
+  if (urlQuery !== prevUrlQuery) {
+    setPrevUrlQuery(urlQuery);
+    if (urlQuery !== lastPushed) {
+      setQuery(urlQuery);
+    }
+  }
+
+  const pushSearch = (texto: string) => {
+    const trimmed = texto.trim();
+    setLastPushed(trimmed);
+    const params = new URLSearchParams(searchParams.toString());
+    if (trimmed) {
+      params.set("q", trimmed);
+    } else {
+      params.delete("q");
+    }
+    const qs = params.toString();
+    startTransition(() => {
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    });
+  };
 
   useEffect(() => {
-    const currentQ = searchParams.get("q") || "";
-    if (query === currentQ) return;
+    if (query.trim() === urlQuery) return;
 
     const delayDebounceFn = setTimeout(() => {
-      startTransition(() => {
-        const params = new URLSearchParams(searchParams.toString());
-        if (query.trim()) {
-          params.set("q", query.trim());
-        } else {
-          params.delete("q");
-        }
-        const qs = params.toString();
-        router.push(qs ? `${pathname}?${qs}` : pathname);
-      });
+      pushSearch(query);
     }, 300);
 
     return () => clearTimeout(delayDebounceFn);
-  }, [query, pathname, router, searchParams]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query]);
 
   return (
-    <div className="relative flex-1">
-      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-        <svg className={`h-5 w-5 ${isPending ? 'text-blue-500 animate-pulse' : 'text-gray-400'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-        </svg>
+    <form
+      className={`relative flex-1 ${className}`}
+      onSubmit={(e) => {
+        e.preventDefault();
+        pushSearch(query);
+      }}
+    >
+      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+        <Search
+          className={`h-4 w-4 ${
+            isPending ? "text-blue-500 animate-pulse" : "text-slate-400"
+          }`}
+        />
       </div>
       <input
-        type="search"
+        type="text"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={placeholder}
-        className="block w-full pl-10 pr-3 py-2.5 border border-slate-200 rounded-xl leading-5 bg-slate-50 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm transition-colors"
+        className="block w-full pl-10 pr-9 py-2.5 border border-slate-200 rounded-xl leading-5 bg-slate-50 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm transition-all"
       />
-    </div>
+      {query && (
+        <button
+          type="button"
+          onClick={() => {
+            setQuery("");
+            pushSearch("");
+          }}
+          aria-label="Limpiar búsqueda"
+          className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      )}
+    </form>
   );
 }

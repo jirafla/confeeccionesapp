@@ -104,7 +104,7 @@ export default function AsignarTallerModal({
       )}
 
       {isOpen && (
-        <ModalPortal>
+        <ModalPortal onClose={() => setIsOpen(false)}>
           <div
             className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200"
             onClick={() => setIsOpen(false)}
