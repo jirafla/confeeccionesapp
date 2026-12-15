@@ -283,7 +283,7 @@ export default function NotificationCenter({
           }}
           aria-label="Notificaciones"
           title="Notificaciones"
-          className="relative p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+          className="relative w-10 h-10 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
         >
           <Bell className="w-5 h-5" />
           {totalNoLeidas > 0 && (
@@ -303,25 +303,25 @@ export default function NotificationCenter({
             onClick={() => setIsOpen(false)}
           >
             <div
-              className="bg-white h-full w-full max-w-sm shadow-2xl border-l border-slate-100 flex flex-col text-left"
+              className="bg-white h-full w-[88vw] max-w-sm shadow-2xl border-l border-slate-100 flex flex-col text-left"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header limpio */}
-              <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <h3 className="font-bold text-base text-slate-900">Notificaciones</h3>
+              <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <h3 className="font-bold text-base text-slate-900 truncate">Notificaciones</h3>
                   {totalNoLeidas > 0 && (
-                    <span className="px-2 py-0.5 text-[11px] font-bold rounded-full bg-slate-100 text-slate-700">
+                    <span className="px-2 py-0.5 text-[11px] font-bold rounded-full bg-slate-100 text-slate-700 shrink-0">
                       {totalNoLeidas}
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1 shrink-0">
                   {totalNoLeidas > 0 && (
                     <button
                       type="button"
                       onClick={marcarTodasLeidas}
-                      className="text-xs font-medium text-blue-600 hover:text-blue-700 px-2 py-1 rounded-lg hover:bg-blue-50 transition-colors cursor-pointer"
+                      className="min-h-[36px] text-xs font-medium text-blue-600 hover:text-blue-700 px-2.5 py-1.5 rounded-lg hover:bg-blue-50 transition-colors cursor-pointer"
                     >
                       Marcar leídas
                     </button>
@@ -329,16 +329,17 @@ export default function NotificationCenter({
                   <button
                     type="button"
                     onClick={() => setIsOpen(false)}
-                    className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                    aria-label="Cerrar notificaciones"
+                    className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="w-5 h-5" />
                   </button>
                 </div>
               </div>
 
               {/* Switch discreto de Push */}
               {pushSupported && (
-                <div className="px-5 py-3 bg-slate-50/70 border-b border-slate-100 flex items-center justify-between gap-3">
+                <div className="px-4 sm:px-5 py-3 bg-slate-50/70 border-b border-slate-100 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-slate-700">Alertas Push en este equipo</p>
                     <p className="text-[11px] text-slate-400 truncate">
@@ -350,13 +351,13 @@ export default function NotificationCenter({
                     role="switch"
                     aria-checked={pushEnabled}
                     onClick={togglePush}
-                    className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
                       pushEnabled ? "bg-blue-600" : "bg-slate-200"
                     }`}
                   >
                     <span
-                      className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition duration-200 ease-in-out ${
-                        pushEnabled ? "translate-x-4" : "translate-x-0"
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-xs transition duration-200 ease-in-out ${
+                        pushEnabled ? "translate-x-5" : "translate-x-0"
                       }`}
                     />
                   </button>

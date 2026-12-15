@@ -136,20 +136,21 @@ export default function LotesPorEntregarPanel({
     <div id="entregas-talleres" className="scroll-mt-20 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
       {/* CABECERA CON PESTAÑAS Y BUSCADOR */}
       <div className="p-4 sm:px-6 sm:py-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 bg-slate-50/50">
-        <div className="flex items-center gap-1.5 bg-slate-200/60 p-1 rounded-xl self-start max-w-full overflow-x-auto no-scrollbar">
+        <div className="grid grid-cols-2 w-full sm:inline-flex sm:w-auto items-center gap-1.5 bg-slate-200/60 p-1 rounded-xl">
           <button
             type="button"
             onClick={() => setTab("LOTES")}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap min-w-0 ${
               tab === "LOTES"
                 ? "bg-white text-slate-900 shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <Clock className={`w-4 h-4 ${tab === "LOTES" ? "text-blue-600" : "text-slate-400"}`} />
-            <span>Lotes por Recibir</span>
+            <Clock className={`w-4 h-4 shrink-0 ${tab === "LOTES" ? "text-blue-600" : "text-slate-400"}`} />
+            <span className="sm:hidden">Por Recibir</span>
+            <span className="hidden sm:inline">Lotes por Recibir</span>
             <span
-              className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+              className={`px-1.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${
                 tab === "LOTES"
                   ? "bg-blue-50 text-blue-700"
                   : "bg-slate-200/80 text-slate-600"
@@ -162,16 +163,17 @@ export default function LotesPorEntregarPanel({
           <button
             type="button"
             onClick={() => setTab("HISTORIAL")}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap min-w-0 ${
               tab === "HISTORIAL"
                 ? "bg-white text-slate-900 shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <PackageCheck className={`w-4 h-4 ${tab === "HISTORIAL" ? "text-emerald-600" : "text-slate-400"}`} />
-            <span>Entregadas ({nombrePeriodo})</span>
+            <PackageCheck className={`w-4 h-4 shrink-0 ${tab === "HISTORIAL" ? "text-emerald-600" : "text-slate-400"}`} />
+            <span className="sm:hidden">Entregadas</span>
+            <span className="hidden sm:inline">Entregadas ({nombrePeriodo})</span>
             <span
-              className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+              className={`px-1.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${
                 tab === "HISTORIAL"
                   ? "bg-emerald-50 text-emerald-700"
                   : "bg-slate-200/80 text-slate-600"

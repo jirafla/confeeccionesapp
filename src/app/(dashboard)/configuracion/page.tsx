@@ -95,7 +95,7 @@ export default async function Configuracion({
                   {usuarios.length}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 truncate">
+              <p className="text-xs text-slate-500 leading-snug">
                 Colaboradores con acceso activo a {empresa.nombre}
               </p>
             </div>

@@ -195,7 +195,7 @@ export default function EditarLoteModal({
       <button
         type="button"
         onClick={abrirModal}
-        className="bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold text-xs px-3 py-2 rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+        className="bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold text-xs min-h-[38px] sm:min-h-0 px-3 py-2 rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer"
         title="Editar datos de este lote"
       >
         <Pencil className="w-3.5 h-3.5" />
@@ -226,7 +226,7 @@ export default function EditarLoteModal({
                   type="button"
                   disabled={isPending}
                   onClick={() => setIsOpen(false)}
-                  className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                  className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer shrink-0"
                 >
                   <X className="w-5 h-5" />
                 </button>

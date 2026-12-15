@@ -58,7 +58,7 @@ export default function ConciliarLoteModal({
       <button
         type="button"
         onClick={abrirModal}
-        className="bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold text-xs px-4 py-2 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+        className="bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold text-xs min-h-[38px] sm:min-h-0 px-4 py-2 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
       >
         <CheckCircle2 className="w-4 h-4" /> Recibir Lote
       </button>
@@ -81,7 +81,7 @@ export default function ConciliarLoteModal({
                   type="button"
                   disabled={isPending}
                   onClick={() => setIsOpen(false)}
-                  className="text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-lg hover:bg-slate-100 cursor-pointer"
+                  className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors rounded-xl hover:bg-slate-100 cursor-pointer shrink-0"
                 >
                   <X className="w-5 h-5" />
                 </button>

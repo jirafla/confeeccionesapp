@@ -54,7 +54,7 @@ export default async function Referencias({
       </div>
 
       <div className="bg-white p-2.5 rounded-2xl shadow-sm border border-slate-200/70">
-        <SearchInput placeholder="Buscar por código o prenda (ej. 5370, Vestido)..." />
+        <SearchInput placeholder="Buscar por código o prenda..." />
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
@@ -78,7 +78,7 @@ export default async function Referencias({
               <div className="px-3 sm:px-4 pt-3">
                 <h2 className="text-base sm:text-lg font-black text-slate-900 truncate group-hover:text-blue-600 transition-colors">{ref.codigo}</h2>
                 {ref.nombrePrenda && (
-                  <p className="text-xs text-slate-500 font-medium truncate mt-0.5">
+                  <p className="text-xs text-slate-500 font-medium line-clamp-2 leading-snug mt-0.5">
                     {ref.nombrePrenda}
                   </p>
                 )}

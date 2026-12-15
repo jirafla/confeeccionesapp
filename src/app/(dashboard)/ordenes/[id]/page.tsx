@@ -204,24 +204,24 @@ export default async function OrdenDetail({
   return (
     <div className="space-y-5 sm:space-y-6 animate-in fade-in duration-500">
       {/* HEADER */}
-      <div className="flex items-start justify-between gap-2 sm:gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div className="flex items-start gap-2 sm:gap-3 min-w-0 flex-1">
           <Link
             href="/ordenes"
             title="Volver a órdenes"
             aria-label="Volver a órdenes"
-            className="mt-1 p-1.5 -ml-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors shrink-0 inline-flex items-center gap-1"
+            className="mt-0.5 p-1.5 -ml-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors shrink-0 inline-flex items-center justify-center sm:justify-start gap-1 min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 sm:px-2"
           >
             <ArrowLeft className="w-5 h-5" />
             <span className="hidden sm:inline text-sm font-medium">Volver</span>
           </Link>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider truncate">
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">
               Orden de producción
             </p>
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-0.5">
               <h1
-                className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight truncate"
+                className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight break-words"
                 title={nombre}
               >
                 {nombre}
@@ -232,13 +232,13 @@ export default async function OrdenDetail({
                 {estado.label}
               </span>
             </div>
-            <p className="text-sm text-slate-500 mt-0.5 truncate">
+            <p className="text-sm text-slate-500 mt-1">
               {orden.cliente.nombre} · {orden.cantidadTotal} prendas
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+        <div className="flex items-center gap-2 flex-wrap sm:shrink-0 sm:justify-end">
           {orden.estado === "CORTE" && orden.asignaciones.length === 0 && (
             <EditarOrdenModal
               ordenId={orden.id}
@@ -1013,13 +1013,13 @@ export default async function OrdenDetail({
                           </div>
                         )}
 
-                        <div className="mt-3.5 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
+                        <div className="mt-3.5 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-start sm:justify-end gap-2">
                           {contactoWa && (
                             <a
                               href={contactoWa.whatsappHref}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/80 transition-colors"
+                              className="inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-0 px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/80 transition-colors"
                               title={
                                 estadoFecha.urgent
                                   ? "Enviar recordatorio por WhatsApp"

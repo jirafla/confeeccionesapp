@@ -56,7 +56,7 @@ export default function ReferenciaEditModal({ referencia, variant = "icon" }: { 
       {variant === "icon" ? (
         <button
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIsOpen(true); }}
-          className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+          className="w-10 h-10 sm:w-8 sm:h-8 flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
           title="Editar referencia"
         >
           <Edit2 className="w-4 h-4" />

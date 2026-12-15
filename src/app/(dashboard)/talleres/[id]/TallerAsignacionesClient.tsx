@@ -98,7 +98,7 @@ export default function TallerAsignacionesClient({
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {tabs.map((t) => {
             const Icon = t.icon;
             const active = tab === t.id;
@@ -107,7 +107,7 @@ export default function TallerAsignacionesClient({
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 min-h-[40px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
                   active
                     ? "bg-slate-900 text-white shadow-xs"
                     : "bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-50"
@@ -136,7 +136,7 @@ export default function TallerAsignacionesClient({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar orden, prenda o cliente..."
-            className="w-full pl-9 pr-8 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500 transition-all"
+            className="w-full min-h-[40px] pl-9 pr-8 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500 transition-all"
           />
           {query && (
             <button

@@ -216,7 +216,7 @@ export default async function Home(props: {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight truncate">Panel de Control</h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 truncate">Resumen de producción, talleres y entregas de {nombrePeriodo}.</p>
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 line-clamp-2 leading-snug">Resumen de producción, talleres y entregas de {nombrePeriodo}.</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <ExportarProduccionExcelButton
@@ -265,7 +265,7 @@ export default async function Home(props: {
               En tiempo real
             </span>
           </div>
-          <Link href="/talleres" className="text-xs font-semibold text-blue-600 hover:underline shrink-0">
+          <Link href="/talleres" className="text-xs font-semibold text-blue-600 hover:underline shrink-0 inline-flex items-center min-h-[36px] py-1.5 px-1">
             Gestionar talleres →
           </Link>
         </div>
@@ -377,7 +377,7 @@ export default async function Home(props: {
               Activos + {NOMBRES_MESES[mesSeleccionado - 1]}
             </span>
           </div>
-          <Link href="/ordenes" className="text-xs font-semibold text-blue-600 hover:underline shrink-0">
+          <Link href="/ordenes" className="text-xs font-semibold text-blue-600 hover:underline shrink-0 inline-flex items-center min-h-[36px] py-1.5 px-1">
             Ver todas las órdenes →
           </Link>
         </div>

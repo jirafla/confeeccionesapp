@@ -129,7 +129,7 @@ export default function CalculadoraCostos({
           type="button"
           onClick={handleSave}
           disabled={isPending}
-          className={`px-4 py-2 rounded-xl text-sm font-semibold transition-colors shadow-sm inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer ${
+          className={`min-h-[40px] px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors shadow-sm inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer ${
             hasChanges
               ? "bg-blue-600 hover:bg-blue-700 text-white"
               : "bg-slate-900 hover:bg-slate-800 text-white"

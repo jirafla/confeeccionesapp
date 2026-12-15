@@ -108,7 +108,7 @@ export default function FiltroPeriodoDashboard({
             type="button"
             disabled={isPending}
             onClick={() => cambiarPeriodo(mesActual, anioActual)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+            className="inline-flex items-center gap-1 min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
             title="Volver al mes actual"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -120,7 +120,7 @@ export default function FiltroPeriodoDashboard({
           type="button"
           disabled={isPending}
           onClick={irMesAnterior}
-          className="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+          className="w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
           title="Mes anterior"
           aria-label="Mes anterior"
         >
@@ -132,7 +132,7 @@ export default function FiltroPeriodoDashboard({
           disabled={isPending}
           onChange={(e) => cambiarPeriodo(parseInt(e.target.value), anioSeleccionado)}
           aria-label="Seleccionar mes"
-          className="flex-1 sm:flex-none bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-800 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none cursor-pointer disabled:opacity-50"
+          className="flex-1 sm:flex-none min-h-[40px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none cursor-pointer disabled:opacity-50"
         >
           {MESES.map((m) => (
             <option key={m.num} value={m.num}>
@@ -146,7 +146,7 @@ export default function FiltroPeriodoDashboard({
           disabled={isPending}
           onChange={(e) => cambiarPeriodo(mesSeleccionado, parseInt(e.target.value))}
           aria-label="Seleccionar año"
-          className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold text-slate-800 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none cursor-pointer disabled:opacity-50"
+          className="min-h-[40px] bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none cursor-pointer disabled:opacity-50"
         >
           {aniosDisponibles.map((y) => (
             <option key={y} value={y}>
@@ -159,7 +159,7 @@ export default function FiltroPeriodoDashboard({
           type="button"
           disabled={isPending}
           onClick={irMesSiguiente}
-          className="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+          className="w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
           title="Mes siguiente"
           aria-label="Mes siguiente"
         >

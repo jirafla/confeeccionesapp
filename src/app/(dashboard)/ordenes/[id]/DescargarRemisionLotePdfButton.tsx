@@ -351,7 +351,7 @@ export default function DescargarRemisionLotePdfButton(props: Props) {
           }
         }}
         title="Descargar Remisión PDF de este lote"
-        className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-xs px-3 py-2 rounded-lg transition-colors inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+        className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-xs min-h-[38px] sm:min-h-0 px-3 py-2 rounded-lg transition-colors inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
       >
         {generando ? (
           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -384,7 +384,7 @@ export default function DescargarRemisionLotePdfButton(props: Props) {
                   type="button"
                   disabled={generando}
                   onClick={() => setIsOpen(false)}
-                  className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                  className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer shrink-0"
                 >
                   <X className="w-5 h-5" />
                 </button>

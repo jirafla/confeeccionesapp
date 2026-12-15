@@ -63,7 +63,7 @@ export default function OrdenesFiltros({
   return (
     <div className="space-y-2.5">
       {/* Píldoras de etapa 1-clic (Mobile + Desktop) */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         {ESTADOS_TABS.map((tab) => {
           const isActive = estadoFiltro === tab.id;
           const Icon = tab.icon;
@@ -72,7 +72,7 @@ export default function OrdenesFiltros({
               key={tab.id}
               type="button"
               onClick={() => navegar({ estado: tab.id })}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 cursor-pointer ${
                 isActive
                   ? tab.activeCls
                   : "bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-50 hover:text-slate-900"
@@ -94,7 +94,7 @@ export default function OrdenesFiltros({
                 router.push(pathname);
               });
             }}
-            className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 transition-colors shrink-0 ml-auto cursor-pointer"
+            className="inline-flex items-center gap-1 min-h-[38px] sm:min-h-0 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 transition-colors shrink-0 ml-auto cursor-pointer"
             title="Limpiar filtros"
           >
             <X className="w-3.5 h-3.5" />
@@ -122,7 +122,7 @@ export default function OrdenesFiltros({
             name="q"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            placeholder="Buscar orden (5370-1), referencia o cliente..."
+            placeholder="Buscar orden, referencia o cliente..."
             className="w-full bg-transparent border-none focus:ring-0 text-sm outline-none py-2 pl-9 pr-8"
           />
           {searchText && (
@@ -144,7 +144,7 @@ export default function OrdenesFiltros({
           <select
             value={clienteId}
             onChange={(e) => navegar({ cliente: e.target.value })}
-            className="w-full sm:w-52 min-w-0 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-700 focus:ring-2 focus:ring-blue-100 focus:border-blue-400 py-2 pl-3 pr-8 outline-none truncate"
+            className="w-full sm:w-52 min-w-0 min-h-[40px] text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-700 focus:ring-2 focus:ring-blue-100 focus:border-blue-400 py-2 pl-3 pr-8 outline-none truncate"
           >
             <option value="">Todos los clientes</option>
             {clientes.map((c) => (

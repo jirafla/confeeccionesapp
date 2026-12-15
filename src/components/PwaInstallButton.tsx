@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import { Smartphone, Download, Share, PlusSquare, MoreVertical, X } from "lucide-react";
 import ModalPortal from "./ModalPortal";
 
@@ -9,18 +9,63 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 }
 
+const emptySubscribe = () => () => {};
+const BANNER_DISMISSED_EVENT = "confeccion_pwa_banner_dismissed";
+const PWA_INSTALLED_EVENT = "confeccion_pwa_installed";
+
+function subscribeStandalone(cb: () => void) {
+  const mql = window.matchMedia("(display-mode: standalone)");
+  mql.addEventListener("change", cb);
+  window.addEventListener("appinstalled", cb);
+  window.addEventListener(PWA_INSTALLED_EVENT, cb);
+  return () => {
+    mql.removeEventListener("change", cb);
+    window.removeEventListener("appinstalled", cb);
+    window.removeEventListener(PWA_INSTALLED_EVENT, cb);
+  };
+}
+
+function getStandaloneSnapshot() {
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (window.navigator as unknown as { standalone?: boolean }).standalone === true
+  );
+}
+
+function subscribeBanner(cb: () => void) {
+  window.addEventListener("storage", cb);
+  window.addEventListener(BANNER_DISMISSED_EVENT, cb);
+  return () => {
+    window.removeEventListener("storage", cb);
+    window.removeEventListener(BANNER_DISMISSED_EVENT, cb);
+  };
+}
+
 export default function PwaInstallButton({
   variant = "mobile-header",
   collapsed = false,
 }: {
-  variant?: "mobile-header" | "sidebar" | "banner";
+  variant?: "mobile-header" | "sidebar" | "banner" | "menu-item";
   collapsed?: boolean;
 }) {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isStandalone, setIsStandalone] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
   const [showModal, setShowModal] = useState(false);
-  const [bannerDismissed, setBannerDismissed] = useState(true);
+
+  const isStandalone = useSyncExternalStore(
+    subscribeStandalone,
+    getStandaloneSnapshot,
+    () => false
+  );
+  const isIOS = useSyncExternalStore(
+    emptySubscribe,
+    () => /iphone|ipad|ipod/.test(window.navigator.userAgent.toLowerCase()),
+    () => false
+  );
+  const bannerDismissed = useSyncExternalStore(
+    subscribeBanner,
+    () => localStorage.getItem("pwa_banner_dismissed") === "true",
+    () => true
+  );
 
   useEffect(() => {
     // Registrar Service Worker para habilitar instalación PWA en Android/Chrome
@@ -28,29 +73,15 @@ export default function PwaInstallButton({
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
 
-    // Verificar si ya está corriendo instalada como app independiente
-    const standalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
-    setIsStandalone(standalone);
-
-    // Detectar iOS (iPhone / iPad)
-    const ua = window.navigator.userAgent.toLowerCase();
-    const ios = /iphone|ipad|ipod/.test(ua);
-    setIsIOS(ios);
-
-    const dismissed = localStorage.getItem("pwa_banner_dismissed") === "true";
-    setBannerDismissed(dismissed);
-
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
     };
 
     const handleAppInstalled = () => {
-      setIsStandalone(true);
       setDeferredPrompt(null);
       setShowModal(false);
+      window.dispatchEvent(new Event(PWA_INSTALLED_EVENT));
     };
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
@@ -77,8 +108,8 @@ export default function PwaInstallButton({
   };
 
   const dismissBanner = () => {
-    setBannerDismissed(true);
     localStorage.setItem("pwa_banner_dismissed", "true");
+    window.dispatchEvent(new Event(BANNER_DISMISSED_EVENT));
   };
 
   return (
@@ -89,7 +120,7 @@ export default function PwaInstallButton({
           onClick={handleInstallClick}
           aria-label="Agregar al inicio del teléfono"
           title="Instalar App en el teléfono"
-          className="p-2 rounded-xl text-blue-600 bg-blue-50 hover:bg-blue-100 transition-colors"
+          className="w-10 h-10 flex items-center justify-center rounded-xl text-blue-600 bg-blue-50 hover:bg-blue-100 transition-colors cursor-pointer"
         >
           <Smartphone className="w-5 h-5" />
         </button>
@@ -106,6 +137,29 @@ export default function PwaInstallButton({
         >
           <Download className="w-[18px] h-[18px] text-slate-400 shrink-0" />
           {!collapsed && <span className="truncate">Instalar aplicación</span>}
+        </button>
+      )}
+
+      {variant === "menu-item" && (
+        <button
+          type="button"
+          onClick={handleInstallClick}
+          className="min-h-[52px] w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/70 hover:bg-blue-50/60 hover:border-blue-200 text-left transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <Smartphone className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <span className="block text-sm font-semibold text-slate-800 leading-tight">
+                Instalar aplicación
+              </span>
+              <span className="block text-xs text-slate-500 truncate mt-0.5">
+                Acceso rápido en tu pantalla de inicio
+              </span>
+            </div>
+          </div>
+          <Download className="w-4 h-4 text-slate-400 shrink-0" />
         </button>
       )}
 
@@ -132,7 +186,7 @@ export default function PwaInstallButton({
               type="button"
               onClick={dismissBanner}
               aria-label="Cerrar aviso"
-              className="p-1 text-blue-200 hover:text-white rounded-lg"
+              className="w-8 h-8 flex items-center justify-center text-blue-200 hover:text-white rounded-lg"
             >
               <X className="w-4 h-4" />
             </button>
@@ -163,7 +217,7 @@ export default function PwaInstallButton({
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                className="w-10 h-10 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100"
               >
                 <X className="w-5 h-5" />
               </button>

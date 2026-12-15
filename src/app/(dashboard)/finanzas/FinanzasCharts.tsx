@@ -85,7 +85,7 @@ export default function FinanzasCharts({
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={flujo6Meses}
-                margin={{ top: 5, right: 8, left: 4, bottom: 5 }}
+                margin={{ top: 8, right: 12, left: -8, bottom: 5 }}
                 barGap={4}
               >
                 <CartesianGrid
@@ -97,14 +97,16 @@ export default function FinanzasCharts({
                   dataKey="name"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "#64748b", fontSize: 12 }}
+                  interval={0}
+                  padding={{ left: 6, right: 6 }}
+                  tick={{ fill: "#64748b", fontSize: 11 }}
                 />
                 <YAxis
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={fmtEjeY}
-                  width={54}
-                  tick={{ fill: "#64748b", fontSize: 11 }}
+                  width={46}
+                  tick={{ fill: "#64748b", fontSize: 10 }}
                 />
                 <Tooltip
                   cursor={{ fill: "rgba(241, 245, 249, 0.5)" }}
@@ -119,7 +121,15 @@ export default function FinanzasCharts({
                     fontSize: "12px",
                   }}
                 />
-                <Legend verticalAlign="bottom" height={34} />
+                <Legend
+                  verticalAlign="bottom"
+                  height={34}
+                  formatter={(value) => (
+                    <span className="text-slate-700 text-xs font-semibold">
+                      {value}
+                    </span>
+                  )}
+                />
                 <Bar
                   dataKey="ingresos"
                   name="Ingresos"
@@ -189,7 +199,15 @@ export default function FinanzasCharts({
                     fontSize: "12px",
                   }}
                 />
-                <Legend verticalAlign="bottom" height={40} />
+                <Legend
+                  verticalAlign="bottom"
+                  height={40}
+                  formatter={(value) => (
+                    <span className="text-slate-700 text-xs font-semibold">
+                      {value}
+                    </span>
+                  )}
+                />
               </PieChart>
             </ResponsiveContainer>
           ) : (

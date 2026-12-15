@@ -74,7 +74,7 @@ export default function EquipoList({
                       disabled={loadingId === u.id}
                       onClick={() => setResetTarget(u)}
                       title="Enviar enlace para restablecer contraseña"
-                      className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                      className="w-10 h-10 sm:w-8 sm:h-8 flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
                     >
                       <KeyRound className="w-4 h-4" />
                     </button>
@@ -89,7 +89,7 @@ export default function EquipoList({
                         if (res?.error) toast.error(res.error);
                         else toast.success(`Rol actualizado a ${getRoleInfo(nuevoRol).label}`);
                       }}
-                      className="text-xs font-bold rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-800 focus:border-blue-500 outline-none cursor-pointer"
+                      className="min-h-[40px] sm:min-h-0 text-xs font-bold rounded-lg border border-slate-200 bg-white px-3 py-2 sm:py-1.5 text-slate-800 focus:border-blue-500 outline-none cursor-pointer"
                     >
                       <option value="OPERADOR">Operador</option>
                       <option value="SUPERVISOR">Supervisor</option>
@@ -100,7 +100,7 @@ export default function EquipoList({
                       disabled={loadingId === u.id}
                       onClick={() => setDeleteTarget(u)}
                       title="Eliminar del equipo"
-                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                      className="w-10 h-10 sm:w-8 sm:h-8 flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

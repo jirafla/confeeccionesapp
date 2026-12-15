@@ -190,12 +190,19 @@ export default function ExportarPagosTalleresExcelButton({
         aria-label="Exportar pagos Excel"
         className={
           compact
-            ? "inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-50 transition-colors shadow-xs cursor-pointer shrink-0"
+            ? "inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 sm:px-3.5 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-50 transition-colors shadow-xs cursor-pointer shrink-0"
             : "inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-50 transition-colors shadow-sm cursor-pointer"
         }
       >
-        <FileSpreadsheet className="w-4 h-4" />
-        <span className={compact ? "hidden sm:inline" : ""}>Excel Pagos</span>
+        <FileSpreadsheet className="w-4 h-4 shrink-0" />
+        {compact ? (
+          <>
+            <span className="sm:hidden">Excel</span>
+            <span className="hidden sm:inline">Excel Pagos</span>
+          </>
+        ) : (
+          <span>Excel Pagos</span>
+        )}
       </button>
 
       {isOpen && (
@@ -222,7 +229,7 @@ export default function ExportarPagosTalleresExcelButton({
                   type="button"
                   disabled={exportando}
                   onClick={() => setIsOpen(false)}
-                  className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                  className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer shrink-0"
                 >
                   <X className="w-5 h-5" />
                 </button>

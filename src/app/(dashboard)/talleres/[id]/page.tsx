@@ -140,7 +140,7 @@ export default async function DetalleTaller({
           href="/talleres"
           title="Volver a talleres"
           aria-label="Volver a talleres"
-          className="mt-1 p-1.5 -ml-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors shrink-0 inline-flex items-center gap-1"
+          className="mt-1 p-1.5 -ml-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors shrink-0 inline-flex items-center justify-center sm:justify-start gap-1 min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 sm:px-2"
         >
           <ArrowLeft className="w-5 h-5" />
           <span className="hidden sm:inline text-sm font-medium">Volver</span>
@@ -288,10 +288,10 @@ export default async function DetalleTaller({
           </div>
 
           {/* Tira de Rendimiento del Taller */}
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-            <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            <div className="bg-white p-2.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center justify-between gap-1 mb-1">
-                <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider">
+                <span className="text-[9px] sm:text-xs font-bold text-slate-400 uppercase tracking-normal sm:tracking-wider">
                   Carga activa
                 </span>
                 <Clock className="w-3.5 h-3.5 text-blue-500 shrink-0" />
@@ -299,16 +299,16 @@ export default async function DetalleTaller({
               <p className="text-base sm:text-xl font-black text-slate-900">
                 {desempeno.lotesActivos} {desempeno.lotesActivos === 1 ? "lote" : "lotes"}
               </p>
-              <p className="text-[11px] text-slate-500 font-medium truncate">
+              <p className="text-[11px] text-slate-500 font-medium leading-tight">
                 {desempeno.prendasActivas > 0
                   ? `${desempeno.prendasActivas.toLocaleString("es-CO")} prendas`
                   : "Disponible"}
               </p>
             </div>
 
-            <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+            <div className="bg-white p-2.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center justify-between gap-1 mb-1">
-                <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider">
+                <span className="text-[9px] sm:text-xs font-bold text-slate-400 uppercase tracking-normal sm:tracking-wider">
                   Calidad
                 </span>
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
@@ -316,16 +316,16 @@ export default async function DetalleTaller({
               <p className="text-base sm:text-xl font-black text-slate-900">
                 {desempeno.tasaCalidad !== null ? `${desempeno.tasaCalidad}%` : "Sin historial"}
               </p>
-              <p className="text-[11px] text-slate-500 font-medium truncate">
+              <p className="text-[11px] text-slate-500 font-medium leading-tight">
                 {desempeno.lotesRecibidos > 0
                   ? `En ${desempeno.lotesRecibidos} recibidos`
-                  : "Sin reprocesos/mermas"}
+                  : "Sin reprocesos"}
               </p>
             </div>
 
-            <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+            <div className="bg-white p-2.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs">
               <div className="flex items-center justify-between gap-1 mb-1">
-                <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider">
+                <span className="text-[9px] sm:text-xs font-bold text-slate-400 uppercase tracking-normal sm:tracking-wider">
                   Puntualidad
                 </span>
                 <CheckCircle2 className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
@@ -335,10 +335,10 @@ export default async function DetalleTaller({
                   ? `${desempeno.tasaPuntualidad}%`
                   : "En medición"}
               </p>
-              <p className="text-[11px] text-slate-500 font-medium truncate">
+              <p className="text-[11px] text-slate-500 font-medium leading-tight">
                 {desempeno.lotesEvaluadosPuntualidad > 0
-                  ? `${desempeno.lotesEvaluadosPuntualidad} entregas eval.`
-                  : "Al conciliar lotes"}
+                  ? `${desempeno.lotesEvaluadosPuntualidad} ${desempeno.lotesEvaluadosPuntualidad === 1 ? "entrega" : "entregas"}`
+                  : "Al conciliar"}
               </p>
             </div>
           </div>

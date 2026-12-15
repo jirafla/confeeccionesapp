@@ -86,7 +86,7 @@ export default function PagosLoteModal({
       <button
         type="button"
         onClick={abrirModal}
-        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${badgeCls}`}
+        className={`inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer shrink-0 ${badgeCls}`}
         title="Ver o registrar pagos y abonos de este lote"
       >
         {pagado ? (
@@ -122,7 +122,7 @@ export default function PagosLoteModal({
                   type="button"
                   disabled={isPending}
                   onClick={() => setIsOpen(false)}
-                  className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                  className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer shrink-0"
                 >
                   <X className="w-5 h-5" />
                 </button>

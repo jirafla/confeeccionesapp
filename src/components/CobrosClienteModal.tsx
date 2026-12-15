@@ -136,8 +136,8 @@ export default function CobrosClienteModal({
         title="Ver o registrar cobros al cliente y precio de venta"
         className={
           compactTrigger
-            ? `inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer shrink-0 ${badgeCls}`
-            : `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer shrink-0 ${badgeCls}`
+            ? `inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer shrink-0 ${badgeCls}`
+            : `inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-0 px-3 py-2 sm:py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer shrink-0 ${badgeCls}`
         }
       >
         {estadoCobro === "COBRADO" ? (
@@ -172,7 +172,7 @@ export default function CobrosClienteModal({
                   type="button"
                   disabled={isPending || savingPrecio}
                   onClick={() => setIsOpen(false)}
-                  className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                  className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer shrink-0"
                 >
                   <X className="w-5 h-5" />
                 </button>

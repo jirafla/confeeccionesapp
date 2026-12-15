@@ -377,7 +377,7 @@ export default async function FinanzasPage(props: {
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight truncate">
             Finanzas
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 truncate">
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 line-clamp-2 leading-snug">
             Flujo de caja, cobros a clientes, cuentas por pagar y gastos de{" "}
             {nombrePeriodo}.
           </p>

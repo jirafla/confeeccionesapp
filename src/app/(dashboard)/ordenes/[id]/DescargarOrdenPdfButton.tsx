@@ -515,9 +515,10 @@ export default function DescargarOrdenPdfButton({
         disabled={generando}
         title="Descargar Ficha de Corte (PDF)"
         aria-label="Descargar Ficha de Corte (PDF)"
-        className="inline-flex items-center justify-center gap-2 p-2 sm:px-3.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs disabled:opacity-50"
+        className="inline-flex items-center justify-center gap-2 min-h-[40px] px-3 py-2 sm:px-3.5 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-2xs disabled:opacity-50 cursor-pointer"
       >
         {generando ? <Loader2 className="w-4 h-4 animate-spin text-slate-900" /> : <FileDown className="w-4 h-4 text-slate-900" />}
+        <span className="sm:hidden">{generando ? "PDF..." : "Ficha PDF"}</span>
         <span className="hidden sm:inline">{generando ? "Generando PDF..." : "Descargar Ficha PDF"}</span>
       </button>
     );
