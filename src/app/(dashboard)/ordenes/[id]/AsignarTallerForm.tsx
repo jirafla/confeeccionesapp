@@ -12,7 +12,7 @@ export default function AsignarTallerForm({
   pendientes
 }: {
   ordenId: string;
-  talleres: any[];
+  talleres: { id: string; nombre: string }[];
   precioSugerido: number;
   pendientes: number;
 }) {
@@ -82,11 +82,10 @@ export default function AsignarTallerForm({
             />
           </div>
           <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-1">Fecha Entrega Pactada</label>
+            <label className="block text-sm font-semibold text-slate-700 mb-1">Fecha Entrega Pactada (opcional)</label>
             <input 
               type="date" 
               name="fechaEntregaEsperada" 
-              required 
               className="w-full rounded-lg border-slate-200 bg-slate-50 text-sm py-2" 
             />
           </div>

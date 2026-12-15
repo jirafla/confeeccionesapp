@@ -24,11 +24,15 @@ export default function FiltroPeriodoDashboard({
   anioSeleccionado,
   mesActual,
   anioActual,
+  title = "Período del Panel e Historial",
+  subtitle = "(Filtra entregas, gráficos e historial mensual)",
 }: {
   mesSeleccionado: number;
   anioSeleccionado: number;
   mesActual: number;
   anioActual: number;
+  title?: string;
+  subtitle?: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -91,9 +95,9 @@ export default function FiltroPeriodoDashboard({
           <Calendar className="w-4 h-4" />
         </div>
         <div>
-          <span className="text-slate-900 font-black">Período del Panel e Historial</span>
+          <span className="text-slate-900 font-black">{title}</span>
           <span className="hidden md:inline text-xs font-medium text-slate-400 ml-2">
-            {isPending ? "Actualizando..." : "(Filtra entregas, gráficos e historial mensual)"}
+            {isPending ? "Actualizando..." : subtitle}
           </span>
         </div>
       </div>

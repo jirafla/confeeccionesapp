@@ -97,8 +97,13 @@ export default async function Ordenes({
             : [];
           const talleresActivos = Array.from(new Set(lotesActivos.map((a) => a.taller.nombre)));
           const loteMasUrgente = lotesActivos
+            .filter((a) => Boolean(a.fechaEntregaEsperada))
             .slice()
-            .sort((a, b) => new Date(a.fechaEntregaEsperada).getTime() - new Date(b.fechaEntregaEsperada).getTime())[0];
+            .sort(
+              (a, b) =>
+                new Date(a.fechaEntregaEsperada!).getTime() -
+                new Date(b.fechaEntregaEsperada!).getTime()
+            )[0];
           const estadoFechaUrgente = loteMasUrgente
             ? getEstadoFechaLote(loteMasUrgente.fechaEntregaEsperada, loteMasUrgente.estadoLote)
             : null;

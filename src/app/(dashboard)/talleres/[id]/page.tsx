@@ -1,48 +1,73 @@
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Phone, MapPin, Calendar, Factory, Star, MessageCircle } from "lucide-react";
+import {
+  ArrowLeft,
+  Phone,
+  MapPin,
+  Factory,
+  Star,
+  MessageCircle,
+  Clock,
+  CheckCircle2,
+  ShieldCheck,
+} from "lucide-react";
 import TallerEditModal from "@/components/TallerEditModal";
 import DeleteConfirmModal from "@/components/DeleteConfirmModal";
-import EmptyState from "@/components/EmptyState";
-import SearchInput from "@/components/SearchInput";
 import { nombreOrden } from "@/lib/ordenes";
-import { getCapacidadInfo, getEstadoFechaLote, getContactoLinks } from "@/lib/talleres";
-
+import {
+  calcularDesempenoTaller,
+  calcularPagoLote,
+  getCapacidadInfo,
+  getContactoLinks,
+} from "@/lib/talleres";
 import { requireAuth } from "@/lib/auth";
 import { canViewCosts, canDelete } from "@/lib/permissions";
+import TallerAsignacionesClient, {
+  TallerAsignacionCard,
+} from "./TallerAsignacionesClient";
+import ExportarPagosTalleresExcelButton from "@/components/ExportarPagosTalleresExcelButton";
+import DescargarLiquidacionTallerPdfButton, {
+  LiquidacionLoteRow,
+} from "./DescargarLiquidacionTallerPdfButton";
 
-export default async function DetalleTaller({ 
-  params, 
-  searchParams 
-}: { 
-  params: { id: string };
-  searchParams: Promise<{ q?: string }>;
+export default async function DetalleTaller({
+  params,
+}: {
+  params: Promise<{ id: string }>;
 }) {
   const { user, empresa } = await requireAuth();
   const mostrarPrecios = canViewCosts(user.rol);
   const permiteEliminar = canDelete(user.rol);
   const { id } = await params;
-  const { q } = await searchParams;
+
   const taller = await prisma.taller.findUnique({
     where: { id, empresaId: empresa.id },
     include: {
       asignaciones: {
-        include: { 
+        include: {
+          abonos: { orderBy: { fecha: "desc" } },
           orden: {
-            include: { referencia: true, cliente: true }
-          } 
+            include: { referencia: true, cliente: true },
+          },
         },
-        orderBy: { createdAt: 'desc' }
-      }
-    }
+        orderBy: { createdAt: "desc" },
+      },
+    },
   });
 
   if (!taller) {
     return (
       <div className="text-center py-12">
-        <p className="text-slate-500 font-medium">Taller no encontrado o no tienes permiso.</p>
-        <Link href="/talleres" className="text-blue-600 hover:underline mt-2 inline-block">Volver a Talleres</Link>
+        <p className="text-slate-500 font-medium">
+          Taller no encontrado o no tienes permiso.
+        </p>
+        <Link
+          href="/talleres"
+          className="text-blue-600 hover:underline mt-2 inline-block"
+        >
+          Volver a Talleres
+        </Link>
       </div>
     );
   }
@@ -50,14 +75,63 @@ export default async function DetalleTaller({
   const cap = getCapacidadInfo(taller.capacidad);
   const CapIcon = cap?.icon;
   const contacto = getContactoLinks(taller.telefono);
+  const desempeno = calcularDesempenoTaller(taller.asignaciones);
 
-  const query = q?.toLowerCase() || "";
-  const asignacionesFiltradas = taller.asignaciones.filter(a => 
-    nombreOrden(a.orden).toLowerCase().includes(query) ||
-    a.orden.referencia.codigo.toLowerCase().includes(query) || 
-    a.orden.cliente.nombre.toLowerCase().includes(query) ||
-    a.estadoLote.toLowerCase().includes(query)
-  );
+  const asignacionesCards: TallerAsignacionCard[] = [];
+  const liquidacionRows: LiquidacionLoteRow[] = [];
+
+  for (const a of taller.asignaciones) {
+    const pago = calcularPagoLote(a);
+    const ordNombre = nombreOrden(a.orden);
+    const mermas = a.mermas ?? 0;
+
+    asignacionesCards.push({
+      id: a.id,
+      ordenId: a.ordenId,
+      ordenHref: `/ordenes/${a.ordenId}${a.orden.estado === "ENTREGADO" ? "/resumen" : ""}`,
+      ordenNombre: ordNombre,
+      prendaNombre: a.orden.referencia.nombrePrenda || null,
+      clienteNombre: a.orden.cliente.nombre,
+      fechaEnvio: a.fechaEnvio.toISOString(),
+      fechaEntregaEsperada: a.fechaEntregaEsperada
+        ? a.fechaEntregaEsperada.toISOString()
+        : null,
+      estadoLote: a.estadoLote,
+      estadoPago: a.estadoPago,
+      esReproceso: a.esReproceso,
+      cantidadAsignada: a.cantidadAsignada,
+      cantidadBuena: a.cantidadBuena || 0,
+      mermas,
+      unidadesPagables: pago.unidadesPagables,
+      descuentoReproceso: pago.descuento,
+      totalNeto: pago.totalNeto,
+      totalAbonado: pago.totalAbonado,
+      saldoPendiente: pago.saldoPendiente,
+      abonos: a.abonos.map((ab) => ({
+        id: ab.id,
+        monto: ab.monto,
+        fecha: ab.fecha.toISOString(),
+        nota: ab.nota,
+      })),
+    });
+
+    liquidacionRows.push({
+      id: a.id,
+      ordenNombre: ordNombre,
+      prendaNombre: a.orden.referencia.nombrePrenda || null,
+      clienteNombre: a.orden.cliente.nombre,
+      fechaEnvio: a.fechaEnvio.toISOString(),
+      estadoLote: a.estadoLote,
+      cantidadAsignada: a.cantidadAsignada,
+      mermas,
+      unidadesPagables: pago.unidadesPagables,
+      precioUnitario: a.precioUnitario,
+      descuentoReproceso: pago.descuento,
+      totalNeto: pago.totalNeto,
+      totalAbonado: pago.totalAbonado,
+      saldoPendiente: pago.saldoPendiente,
+    });
+  }
 
   return (
     <div className="space-y-6 sm:space-y-8 animate-in fade-in duration-500">
@@ -72,9 +146,14 @@ export default async function DetalleTaller({
           <span className="hidden sm:inline text-sm font-medium">Volver</span>
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider truncate">Perfil del Taller</p>
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider truncate">
+            Perfil del Taller
+          </p>
           <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <h1 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight truncate" title={taller.nombre}>
+            <h1
+              className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight truncate"
+              title={taller.nombre}
+            >
               {taller.nombre}
             </h1>
             {taller.destacado && (
@@ -89,27 +168,42 @@ export default async function DetalleTaller({
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
         {/* Columna Izquierda - Información y Acciones */}
-        <div className="lg:col-span-1 space-y-6">
+        <div className="lg:col-span-1 space-y-5">
           <div className="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200/80">
             <div className="flex items-center gap-3 mb-4">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${taller.destacado ? "bg-amber-100 text-amber-600" : "bg-indigo-50 text-indigo-600"}`}>
+              <div
+                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                  taller.destacado
+                    ? "bg-amber-100 text-amber-600"
+                    : "bg-indigo-50 text-indigo-600"
+                }`}
+              >
                 <Factory className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <h2 className="text-lg font-bold text-slate-900 truncate" title={taller.nombre}>{taller.nombre}</h2>
+                <h2
+                  className="text-lg font-bold text-slate-900 truncate"
+                  title={taller.nombre}
+                >
+                  {taller.nombre}
+                </h2>
                 {cap && CapIcon && (
-                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 mt-1 rounded-md text-xs font-bold ${cap.badgeCls}`}>
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 mt-1 rounded-md text-xs font-bold ${cap.badgeCls}`}
+                  >
                     <CapIcon className="w-3.5 h-3.5" />
                     Capacidad {cap.label} ({cap.desc})
                   </span>
                 )}
               </div>
             </div>
-            
+
             <div className="space-y-3 text-sm text-slate-600 mb-5">
               <p className="flex items-center gap-3">
                 <Phone className="w-4 h-4 text-slate-400 shrink-0" />
-                <span className="truncate">{taller.telefono || "Sin teléfono registrado"}</span>
+                <span className="truncate">
+                  {taller.telefono || "Sin teléfono registrado"}
+                </span>
               </p>
               <p className="flex items-start gap-3">
                 <MapPin className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
@@ -140,14 +234,17 @@ export default async function DetalleTaller({
 
             <div className="space-y-3 mt-4">
               <TallerEditModal taller={taller} />
-              
+
               {permiteEliminar && taller.asignaciones.length === 0 && (
-                <DeleteConfirmModal 
+                <DeleteConfirmModal
                   action={async () => {
                     "use server";
-                    const { user: currentUser, empresa: currentEmpresa } = await requireAuth();
+                    const { user: currentUser, empresa: currentEmpresa } =
+                      await requireAuth();
                     if (!canDelete(currentUser.rol)) return;
-                    await prisma.taller.delete({ where: { id: taller.id, empresaId: currentEmpresa.id } });
+                    await prisma.taller.delete({
+                      where: { id: taller.id, empresaId: currentEmpresa.id },
+                    });
                     redirect("/talleres");
                   }}
                   title="¿Eliminar taller?"
@@ -156,88 +253,101 @@ export default async function DetalleTaller({
                 />
               )}
               {permiteEliminar && taller.asignaciones.length > 0 && (
-                 <p className="text-[10px] text-center text-slate-400 mt-2">
-                   No puedes eliminar este taller porque tiene asignaciones.
-                 </p>
+                <p className="text-[10px] text-center text-slate-400 mt-2">
+                  No puedes eliminar este taller porque tiene asignaciones.
+                </p>
               )}
             </div>
           </div>
         </div>
 
-        {/* Columna Derecha - Lotes Asignados */}
+        {/* Columna Derecha - Rendimiento + Lotes Asignados */}
         <div className="lg:col-span-2 space-y-4">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mb-2">
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900">Asignaciones ({taller.asignaciones.length})</h2>
-            <div className="w-full sm:w-72">
-              <SearchInput placeholder="Buscar orden, cliente o estado..." />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900">
+              Asignaciones ({taller.asignaciones.length})
+            </h2>
+            {mostrarPrecios && liquidacionRows.length > 0 && (
+              <div className="flex items-center gap-2">
+                <ExportarPagosTalleresExcelButton
+                  tallerId={taller.id}
+                  tallerNombre={taller.nombre}
+                  compact={true}
+                />
+                <DescargarLiquidacionTallerPdfButton
+                  empresaNombre={empresa.nombre}
+                  empresaNit={empresa.nit}
+                  tallerNombre={taller.nombre}
+                  tallerTelefono={taller.telefono}
+                  tallerDireccion={taller.direccion}
+                  lotes={liquidacionRows}
+                  compact={true}
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Tira de Rendimiento del Taller */}
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+            <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+              <div className="flex items-center justify-between gap-1 mb-1">
+                <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider">
+                  Carga activa
+                </span>
+                <Clock className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+              </div>
+              <p className="text-base sm:text-xl font-black text-slate-900">
+                {desempeno.lotesActivos} {desempeno.lotesActivos === 1 ? "lote" : "lotes"}
+              </p>
+              <p className="text-[11px] text-slate-500 font-medium truncate">
+                {desempeno.prendasActivas > 0
+                  ? `${desempeno.prendasActivas.toLocaleString("es-CO")} prendas`
+                  : "Disponible"}
+              </p>
+            </div>
+
+            <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+              <div className="flex items-center justify-between gap-1 mb-1">
+                <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider">
+                  Calidad
+                </span>
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+              </div>
+              <p className="text-base sm:text-xl font-black text-slate-900">
+                {desempeno.tasaCalidad !== null ? `${desempeno.tasaCalidad}%` : "Sin historial"}
+              </p>
+              <p className="text-[11px] text-slate-500 font-medium truncate">
+                {desempeno.lotesRecibidos > 0
+                  ? `En ${desempeno.lotesRecibidos} recibidos`
+                  : "Sin reprocesos/mermas"}
+              </p>
+            </div>
+
+            <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+              <div className="flex items-center justify-between gap-1 mb-1">
+                <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider">
+                  Puntualidad
+                </span>
+                <CheckCircle2 className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+              </div>
+              <p className="text-base sm:text-xl font-black text-slate-900">
+                {desempeno.tasaPuntualidad !== null
+                  ? `${desempeno.tasaPuntualidad}%`
+                  : "En medición"}
+              </p>
+              <p className="text-[11px] text-slate-500 font-medium truncate">
+                {desempeno.lotesEvaluadosPuntualidad > 0
+                  ? `${desempeno.lotesEvaluadosPuntualidad} entregas eval.`
+                  : "Al conciliar lotes"}
+              </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3.5 sm:gap-4">
-             {asignacionesFiltradas.length === 0 ? (
-                <div className="col-span-full">
-                  <EmptyState 
-                    title="No hay asignaciones" 
-                    description={q ? "No se encontraron asignaciones que coincidan con tu búsqueda." : "Este taller aún no tiene piezas asignadas."} 
-                  />
-                </div>
-             ) : (
-                asignacionesFiltradas.map((asig) => {
-                  const nombre = nombreOrden(asig.orden);
-                  const estadoFecha = getEstadoFechaLote(asig.fechaEntregaEsperada, asig.estadoLote);
-                  return (
-                    <Link key={asig.id} href={`/ordenes/${asig.ordenId}${asig.orden.estado === "ENTREGADO" ? "/resumen" : ""}`} className="block group">
-                      <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/80 hover:border-blue-300 hover:shadow-md transition-all">
-                        <div className="flex justify-between items-start gap-2 mb-3">
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2 mb-1 min-w-0">
-                              <span className="text-sm sm:text-base font-black text-slate-900 group-hover:text-blue-600 transition-colors truncate" title={nombre}>
-                                {nombre}
-                              </span>
-                              <span className="text-slate-300 shrink-0">•</span>
-                              <span className="text-xs sm:text-sm font-medium text-slate-500 truncate">{asig.orden.cliente.nombre}</span>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-1.5">
-                              <p className="text-xs text-slate-500 font-medium flex items-center gap-1.5">
-                                <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                                Envío: {asig.fechaEnvio.toLocaleDateString("es-CO", { day: "2-digit", month: "short" })}
-                              </p>
-                              <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-bold border ${estadoFecha.badgeClass}`}>
-                                <span className={`w-1.5 h-1.5 rounded-full ${estadoFecha.dotClass}`} />
-                                {estadoFecha.label}
-                              </span>
-                            </div>
-                          </div>
-                          <span className={`px-2.5 py-1 text-[11px] font-bold uppercase rounded-full shrink-0
-                            ${asig.estadoLote === 'ENTREGADO' ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'bg-amber-50 text-amber-700 ring-1 ring-amber-200'}`}>
-                            {asig.estadoLote === 'ENTREGADO' ? 'Recibido' : 'En taller'}
-                          </span>
-                        </div>
-
-                        <div className="flex flex-wrap gap-6 mt-3 pt-3 border-t border-slate-100">
-                          <div>
-                            <p className="text-[10px] uppercase font-bold text-slate-400 mb-0.5">Asignadas</p>
-                            <p className="font-bold text-slate-900 text-sm">{asig.cantidadAsignada} uds</p>
-                          </div>
-                          <div>
-                            <p className="text-[10px] uppercase font-bold text-slate-400 mb-0.5">Entregadas</p>
-                            <p className="font-bold text-slate-900 text-sm">
-                              {asig.estadoLote === 'ENTREGADO' ? `${asig.cantidadBuena} uds` : '--'}
-                            </p>
-                          </div>
-                          {mostrarPrecios && (
-                            <div>
-                              <p className="text-[10px] uppercase font-bold text-slate-400 mb-0.5">Total a Pagar</p>
-                              <p className="font-bold text-indigo-600 text-sm">${(asig.cantidadAsignada * asig.precioUnitario).toLocaleString("es-CO")}</p>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </Link>
-                  );
-                })
-             )}
-          </div>
+          <TallerAsignacionesClient
+            asignaciones={asignacionesCards}
+            mostrarPrecios={mostrarPrecios}
+            permiteEliminar={permiteEliminar}
+          />
         </div>
       </div>
     </div>

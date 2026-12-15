@@ -2,9 +2,11 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { requireAuth } from "@/lib/auth";
 
 export async function updateTallerAction(id: string, formData: FormData) {
-  const nombre = formData.get("nombre") as string;
+  const { empresa } = await requireAuth();
+  const nombre = ((formData.get("nombre") as string) || "").trim();
   const telefono = formData.get("telefono") as string;
   const direccion = formData.get("direccion") as string;
   const destacado = formData.get("destacado") === "true";
@@ -14,7 +16,7 @@ export async function updateTallerAction(id: string, formData: FormData) {
   if (!nombre) return;
 
   await prisma.taller.update({
-    where: { id },
+    where: { id, empresaId: empresa.id },
     data: { nombre, telefono, direccion, destacado, capacidad }
   });
 

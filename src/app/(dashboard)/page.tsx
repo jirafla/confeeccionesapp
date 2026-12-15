@@ -16,6 +16,7 @@ import {
 import DashboardCharts from "@/components/DashboardCharts";
 import PaginacionHistorial from "@/components/PaginacionHistorial";
 import FiltroPeriodoDashboard from "@/components/FiltroPeriodoDashboard";
+import ExportarProduccionExcelButton from "@/components/ExportarProduccionExcelButton";
 import LotesPorEntregarPanel, { LotePendienteDashboard } from "@/components/LotesPorEntregarPanel";
 import { requireAuth } from "@/lib/auth";
 import { nombreOrden } from "@/lib/ordenes";
@@ -109,17 +110,28 @@ export default async function Home(props: {
           tallerNombre: a.taller.nombre,
           tallerTelefono: a.taller.telefono || null,
           cantidadAsignada: a.cantidadAsignada,
+          coloresAsignados: a.coloresAsignados || null,
           fechaEnvio: a.fechaEnvio.toISOString(),
-          fechaEntregaEsperada: a.fechaEntregaEsperada.toISOString(),
+          fechaEntregaEsperada: a.fechaEntregaEsperada
+            ? a.fechaEntregaEsperada.toISOString()
+            : null,
           esReproceso: Boolean(a.esReproceso),
         }))
     )
-    .sort((a, b) => new Date(a.fechaEntregaEsperada).getTime() - new Date(b.fechaEntregaEsperada).getTime());
+    .sort((a, b) => {
+      const ta = a.fechaEntregaEsperada
+        ? new Date(a.fechaEntregaEsperada).getTime()
+        : Number.MAX_SAFE_INTEGER;
+      const tb = b.fechaEntregaEsperada
+        ? new Date(b.fechaEntregaEsperada).getTime()
+        : Number.MAX_SAFE_INTEGER;
+      return ta - tb;
+    });
 
   const finDeHoy = new Date();
   finDeHoy.setHours(23, 59, 59, 999);
   const lotesUrgentesCount = lotesPendientesDashboard.filter(
-    (l) => new Date(l.fechaEntregaEsperada) <= finDeHoy
+    (l) => l.fechaEntregaEsperada && new Date(l.fechaEntregaEsperada) <= finDeHoy
   ).length;
 
   // Órdenes entregadas en el Mes y Año seleccionados
@@ -207,6 +219,11 @@ export default async function Home(props: {
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5 truncate">Resumen de producción, talleres y entregas de {nombrePeriodo}.</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          <ExportarProduccionExcelButton
+            mesSeleccionado={mesSeleccionado}
+            anioSeleccionado={anioSeleccionado}
+            nombrePeriodo={nombrePeriodo}
+          />
           <Link 
             href="/ordenes/nuevo" 
             title="Nueva Orden"
@@ -444,6 +461,7 @@ export default async function Home(props: {
       {/* SECCIÓN 4: TABLA CON PESTAÑAS (LOTES POR RECIBIR | HISTORIAL ENTREGADAS) */}
       <LotesPorEntregarPanel
         lotes={lotesPendientesDashboard}
+        empresaNombre={empresa.nombre}
         nombrePeriodo={nombrePeriodo}
         totalHistorial={totalHistorial}
         query={query}

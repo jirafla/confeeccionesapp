@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { 
@@ -12,31 +12,42 @@ import {
   Settings, 
   LogOut,
   PanelLeftClose,
-  PanelLeftOpen
+  PanelLeftOpen,
+  Wallet
 } from "lucide-react";
 import { logout } from "@/app/login/actions";
 import PwaInstallButton from "./PwaInstallButton";
 import NotificationCenter from "./NotificationCenter";
 import { toast } from "sonner";
 
+const SIDEBAR_EVENT = "confeccion_sidebar_toggle";
+
+function subscribeSidebar(cb: () => void) {
+  window.addEventListener("storage", cb);
+  window.addEventListener(SIDEBAR_EVENT, cb);
+  return () => {
+    window.removeEventListener("storage", cb);
+    window.removeEventListener(SIDEBAR_EVENT, cb);
+  };
+}
+
 export default function AppShell({
   children,
   empresaNombre,
   userRolLabel,
+  canViewFinanzas = false,
 }: {
   children: React.ReactNode;
   empresaNombre?: string;
   userRolLabel?: string;
+  canViewFinanzas?: boolean;
 }) {
   const pathname = usePathname();
-  const [isCollapsed, setIsCollapsed] = useState(false);
-
-  useEffect(() => {
-    const saved = localStorage.getItem("sidebar_collapsed");
-    if (saved !== null) {
-      setIsCollapsed(saved === "true");
-    }
-  }, []);
+  const isCollapsed = useSyncExternalStore(
+    subscribeSidebar,
+    () => localStorage.getItem("sidebar_collapsed") === "true",
+    () => false
+  );
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -50,11 +61,8 @@ export default function AppShell({
   }, []);
 
   const toggleCollapsed = () => {
-    setIsCollapsed((prev) => {
-      const next = !prev;
-      localStorage.setItem("sidebar_collapsed", String(next));
-      return next;
-    });
+    localStorage.setItem("sidebar_collapsed", String(!isCollapsed));
+    window.dispatchEvent(new Event(SIDEBAR_EVENT));
   };
 
   const links = [
@@ -63,6 +71,7 @@ export default function AppShell({
     { href: "/referencias", label: "Referencias", icon: Shirt },
     { href: "/talleres", label: "Talleres", icon: Factory },
     { href: "/clientes", label: "Clientes", icon: Users },
+    ...(canViewFinanzas ? [{ href: "/finanzas", label: "Finanzas", icon: Wallet }] : []),
     { href: "/configuracion", label: "Configuración", icon: Settings },
   ];
 
@@ -147,7 +156,7 @@ export default function AppShell({
         </nav>
         
         <div className={`${isCollapsed ? "p-2" : "p-3"} border-t border-slate-100 space-y-1`}>
-          <NotificationCenter variant="nav-item" collapsed={isCollapsed} />
+          <NotificationCenter variant="nav-item" collapsed={isCollapsed} empresaNombre={empresaNombre} />
           <PwaInstallButton variant="sidebar" collapsed={isCollapsed} />
           <form action={logout}>
             <button 
@@ -181,8 +190,20 @@ export default function AppShell({
              Confección
            </Link>
            <div className="flex items-center gap-1.5">
-             <NotificationCenter />
+             <NotificationCenter empresaNombre={empresaNombre} />
              <PwaInstallButton variant="mobile-header" />
+             {canViewFinanzas && (
+               <Link
+                 href="/finanzas"
+                 aria-label="Finanzas"
+                 title="Finanzas"
+                 className={`p-2 rounded-xl transition-colors ${
+                   pathname.startsWith("/finanzas") ? "text-blue-600 bg-blue-50" : "text-slate-400 hover:text-blue-600 hover:bg-blue-50"
+                 }`}
+               >
+                 <Wallet className="w-5 h-5" />
+               </Link>
+             )}
              <Link
                href="/configuracion"
                aria-label="Configuración"
@@ -212,7 +233,7 @@ export default function AppShell({
       {/* Mobile Bottom Nav */}
       <nav className="sm:hidden fixed bottom-0 w-full bg-white/95 backdrop-blur-xl border-t border-slate-200/70 shadow-[0_-4px_20px_-10px_rgba(15,23,42,0.08)] z-50 pb-[max(0.4rem,env(safe-area-inset-bottom))]">
         <div className="flex justify-around items-center h-16 px-1.5">
-          {links.filter(l => l.href !== "/configuracion").map((link) => {
+          {links.filter(l => l.href !== "/configuracion" && l.href !== "/finanzas").map((link) => {
             const isActive = pathname === link.href || (link.href !== '/' && pathname.startsWith(link.href));
             const Icon = link.icon;
             return (

@@ -4,43 +4,91 @@ import { Plus, Phone, MapPin, Factory, ChevronRight, Star, MessageCircle } from 
 
 import SearchInput from "@/components/SearchInput";
 import EmptyState from "@/components/EmptyState";
+import ExportarPagosTalleresExcelButton from "@/components/ExportarPagosTalleresExcelButton";
 import TalleresSortSelect from "./TalleresSortSelect";
-import { getCapacidadInfo, getContactoLinks } from "@/lib/talleres";
+import { calcularPagoLote, getCapacidadInfo, getContactoLinks } from "@/lib/talleres";
 
 import { requireAuth } from "@/lib/auth";
+import { canViewCosts } from "@/lib/permissions";
 
 export default async function Talleres({
   searchParams,
 }: {
   searchParams: Promise<{ q?: string; sort?: string; destacados?: string }>;
 }) {
-  const { empresa } = await requireAuth();
+  const { user, empresa } = await requireAuth();
+  const mostrarPrecios = canViewCosts(user.rol);
   const query = await searchParams;
   const q = query.q || "";
   const sort = query.sort === "asc" ? "asc" : "desc";
   const soloDestacados = query.destacados === "1";
 
-  const talleres = await prisma.taller.findMany({
-    where: {
-      empresaId: empresa.id,
-      ...(soloDestacados ? { destacado: true } : {}),
-      ...(q ? {
-        OR: [
-          { nombre: { contains: q, mode: "insensitive" } },
-          { telefono: { contains: q, mode: "insensitive" } }
-        ]
-      } : {})
-    },
-    include: {
-      _count: {
-        select: { asignaciones: true }
-      }
-    },
-    orderBy: [
-      { destacado: "desc" },
-      { asignaciones: { _count: sort } }
-    ]
-  });
+  const [talleres, asignacionesPendientes, lotesActivosRaw] = await Promise.all([
+    prisma.taller.findMany({
+      where: {
+        empresaId: empresa.id,
+        ...(soloDestacados ? { destacado: true } : {}),
+        ...(q ? {
+          OR: [
+            { nombre: { contains: q, mode: "insensitive" } },
+            { telefono: { contains: q, mode: "insensitive" } }
+          ]
+        } : {})
+      },
+      include: {
+        _count: {
+          select: { asignaciones: true }
+        }
+      },
+      orderBy: [
+        { destacado: "desc" },
+        { asignaciones: { _count: sort } }
+      ]
+    }),
+    mostrarPrecios
+      ? prisma.asignacion.findMany({
+          where: { empresaId: empresa.id, estadoPago: { not: "PAGADO" } },
+          select: {
+            tallerId: true,
+            cantidadAsignada: true,
+            precioUnitario: true,
+            mermas: true,
+            descuentoReproceso: true,
+            abonos: { select: { monto: true } },
+          },
+        })
+      : Promise.resolve([]),
+    prisma.asignacion.findMany({
+      where: {
+        empresaId: empresa.id,
+        estadoLote: "ASIGNADO",
+        orden: { estado: { not: "ENTREGADO" } },
+      },
+      select: {
+        tallerId: true,
+        cantidadAsignada: true,
+      },
+    }),
+  ]);
+
+  const saldosPorTaller = new Map<string, number>();
+  for (const a of asignacionesPendientes) {
+    const { saldoPendiente } = calcularPagoLote(a);
+    if (saldoPendiente > 0.01) {
+      saldosPorTaller.set(
+        a.tallerId,
+        (saldosPorTaller.get(a.tallerId) || 0) + saldoPendiente
+      );
+    }
+  }
+
+  const cargaPorTaller = new Map<string, { lotes: number; prendas: number }>();
+  for (const l of lotesActivosRaw) {
+    const actual = cargaPorTaller.get(l.tallerId) || { lotes: 0, prendas: 0 };
+    actual.lotes += 1;
+    actual.prendas += l.cantidadAsignada;
+    cargaPorTaller.set(l.tallerId, actual);
+  }
 
   return (
     <div className="space-y-5 sm:space-y-6 animate-in fade-in duration-500">
@@ -49,15 +97,18 @@ export default async function Talleres({
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight truncate">Talleres</h1>
           <p className="text-sm text-slate-500">{talleres.length} {talleres.length === 1 ? "taller registrado" : "talleres registrados"}</p>
         </div>
-        <Link 
-          href="/talleres/nuevo" 
-          title="Registrar Taller"
-          aria-label="Registrar Taller"
-          className="bg-blue-600 text-white p-2.5 sm:px-5 sm:py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-700 transition-all shadow-sm flex items-center justify-center shrink-0 gap-2"
-        >
-          <Plus className="w-5 h-5 sm:w-4 sm:h-4" />
-          <span className="hidden sm:inline">Registrar Taller</span>
-        </Link>
+        <div className="flex items-center gap-2 shrink-0">
+          {mostrarPrecios && <ExportarPagosTalleresExcelButton compact={true} />}
+          <Link 
+            href="/talleres/nuevo" 
+            title="Registrar Taller"
+            aria-label="Registrar Taller"
+            className="bg-blue-600 text-white p-2.5 sm:px-5 sm:py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-700 transition-all shadow-sm flex items-center justify-center shrink-0 gap-2"
+          >
+            <Plus className="w-5 h-5 sm:w-4 sm:h-4" />
+            <span className="hidden sm:inline">Registrar Taller</span>
+          </Link>
+        </div>
       </div>
 
       <div className="bg-white p-2.5 sm:p-3 rounded-2xl shadow-sm border border-slate-200/70 flex flex-col sm:flex-row gap-2.5 sm:gap-3">
@@ -74,6 +125,8 @@ export default async function Talleres({
           const cap = getCapacidadInfo(taller.capacidad);
           const CapIcon = cap?.icon;
           const contacto = getContactoLinks(taller.telefono);
+          const saldoPendiente = saldosPorTaller.get(taller.id) || 0;
+          const carga = cargaPorTaller.get(taller.id) || { lotes: 0, prendas: 0 };
           return (
             <div
               key={taller.id}
@@ -116,23 +169,35 @@ export default async function Talleres({
                   </span>
                 </div>
 
-                {/* Etiquetas de Destacado y Capacidad (si existen) */}
-                {(taller.destacado || cap) && (
-                  <div className="flex flex-wrap items-center gap-1.5 mb-3">
-                    {taller.destacado && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100/80 text-amber-800">
-                        <Star className="w-3 h-3 fill-current text-amber-500" />
-                        Destacado
-                      </span>
-                    )}
-                    {cap && CapIcon && (
-                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold ${cap.badgeCls}`}>
-                        <CapIcon className="w-3 h-3" />
-                        Capacidad {cap.label}
-                      </span>
-                    )}
-                  </div>
-                )}
+                {/* Etiquetas de Carga Activa, Destacado, Capacidad y Saldo por Pagar */}
+                <div className="flex flex-wrap items-center gap-1.5 mb-3">
+                  {carga.lotes > 0 ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-50 text-blue-700 ring-1 ring-blue-200/80">
+                      En curso: {carga.lotes} {carga.lotes === 1 ? "lote" : "lotes"} · {carga.prendas} uds
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700">
+                      Disponible
+                    </span>
+                  )}
+                  {taller.destacado && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100/80 text-amber-800">
+                      <Star className="w-3 h-3 fill-current text-amber-500" />
+                      Destacado
+                    </span>
+                  )}
+                  {cap && CapIcon && (
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold ${cap.badgeCls}`}>
+                      <CapIcon className="w-3 h-3" />
+                      Capacidad {cap.label}
+                    </span>
+                  )}
+                  {mostrarPrecios && saldoPendiente > 0 && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-50 text-rose-700 ring-1 ring-rose-200/80">
+                      Por pagar: ${Math.round(saldoPendiente).toLocaleString("es-CO")}
+                    </span>
+                  )}
+                </div>
                 
                 <div className="space-y-1.5 mt-auto text-sm text-slate-500 pt-2.5 border-t border-slate-100/80">
                   <div className="flex items-center justify-between gap-2">

@@ -20,6 +20,9 @@ model Empresa {
   referencias  Referencia[]
   ordenes      OrdenProduccion[]
   asignaciones Asignacion[]
+  entregas     EntregaCliente[]
+  cobros       CobroCliente[]
+  gastos       GastoOperativo[]
 
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -110,6 +113,7 @@ model OrdenProduccion {
   observacionesCorte String?
   fechaEntregado    DateTime?
   costosMateriales  String?
+  precioVentaUnitario Float?
 
   clienteId         String
   cliente           Cliente    @relation(fields: [clienteId], references: [id])
@@ -120,6 +124,8 @@ model OrdenProduccion {
   empresa           Empresa    @relation(fields: [empresaId], references: [id], onDelete: Cascade)
   
   asignaciones      Asignacion[]
+  entregas          EntregaCliente[]
+  cobros            CobroCliente[]
 
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
@@ -128,10 +134,11 @@ model OrdenProduccion {
 model Asignacion {
   id                String   @id @default(cuid())
   cantidadAsignada  Int
+  coloresAsignados  String?
   precioUnitario    Float
   insumosEntregados String?
   fechaEnvio        DateTime
-  fechaEntregaEsperada DateTime
+  fechaEntregaEsperada DateTime?
   
   cantidadBuena     Int?     @default(0)
   reprocesos        Int?     @default(0)
@@ -141,6 +148,9 @@ model Asignacion {
   esReproceso       Boolean  @default(false)
   descuentoReproceso Float?  @default(0)
   notasReproceso    String?
+  mermas            Int?     @default(0)
+  motivoMerma       String?
+  fechaConciliacion DateTime?
 
   ordenId           String
   orden             OrdenProduccion @relation(fields: [ordenId], references: [id], onDelete: Cascade)
@@ -166,4 +176,47 @@ model Abono {
   asignacion   Asignacion @relation(fields: [asignacionId], references: [id], onDelete: Cascade)
   
   createdAt    DateTime @default(now())
+}
+
+model EntregaCliente {
+  id        String   @id @default(cuid())
+  cantidad  Int
+  fecha     DateTime @default(now())
+  nota      String?
+
+  ordenId   String
+  orden     OrdenProduccion @relation(fields: [ordenId], references: [id], onDelete: Cascade)
+  empresaId String
+  empresa   Empresa         @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+}
+
+model CobroCliente {
+  id        String   @id @default(cuid())
+  monto     Float
+  fecha     DateTime @default(now())
+  metodo    String?  // TRANSFERENCIA, EFECTIVO, NEQUI, DAVIPLATA, OTRO
+  nota      String?
+
+  ordenId   String
+  orden     OrdenProduccion @relation(fields: [ordenId], references: [id], onDelete: Cascade)
+  empresaId String
+  empresa   Empresa         @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+}
+
+model GastoOperativo {
+  id        String   @id @default(cuid())
+  concepto  String
+  categoria String   // ARRIENDO, NOMINA, MATERIALES, TRANSPORTE, SERVICIOS, OTROS
+  monto     Float
+  fecha     DateTime @default(now())
+  nota      String?
+
+  empresaId String
+  empresa   Empresa  @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
 }

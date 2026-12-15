@@ -154,19 +154,210 @@ export async function avanzarAConfeccion(formData: FormData) {
   revalidatePath("/ordenes");
 }
 
+export async function updateOrdenCorte(id: string, formData: FormData) {
+  const { empresa } = await requireAuth();
+
+  const orden = await prisma.ordenProduccion.findUnique({
+    where: { id, empresaId: empresa.id },
+    include: { _count: { select: { asignaciones: true } } },
+  });
+
+  if (!orden) return { error: "Orden no encontrada." };
+  if (orden.estado !== "CORTE" || orden._count.asignaciones > 0) {
+    return {
+      error: "Solo se pueden editar órdenes en etapa de Corte sin lotes asignados.",
+    };
+  }
+
+  const clienteId = ((formData.get("clienteId") as string) || "").trim();
+  const cantidadTotal = parseInt(formData.get("cantidadTotal") as string);
+  const coloresDetalles = ((formData.get("coloresDetalles") as string) || "").trim();
+  const insumosColores = ((formData.get("insumosColores") as string) || "").trim() || null;
+
+  if (!clienteId || isNaN(cantidadTotal) || cantidadTotal <= 0 || !coloresDetalles) {
+    return { error: "Completa cliente, variantes y cantidades válidas." };
+  }
+
+  const cliente = await prisma.cliente.findUnique({
+    where: { id: clienteId, empresaId: empresa.id },
+    select: { id: true },
+  });
+  if (!cliente) return { error: "Cliente no válido." };
+
+  await prisma.ordenProduccion.update({
+    where: { id },
+    data: {
+      clienteId,
+      cantidadTotal,
+      coloresDetalles,
+      insumosColores,
+    },
+  });
+
+  revalidatePath(`/ordenes/${id}`);
+  revalidatePath("/ordenes");
+  revalidatePath("/");
+}
+
+export async function registrarEntregaCliente(ordenId: string, formData: FormData) {
+  const { empresa } = await requireAuth();
+
+  const orden = await prisma.ordenProduccion.findUnique({
+    where: { id: ordenId, empresaId: empresa.id },
+    include: { asignaciones: true, entregas: true },
+  });
+
+  if (!orden) return { error: "Orden no encontrada." };
+  if (orden.estado !== "CONFECCION") {
+    return { error: "Solo se pueden registrar entregas en órdenes en Confección." };
+  }
+
+  const cantidad = parseInt(formData.get("cantidad") as string);
+  const fechaRaw = ((formData.get("fecha") as string) || "").trim();
+  const nota = ((formData.get("nota") as string) || "").trim() || null;
+  const cerrarOrden = formData.get("cerrarOrden") === "true";
+
+  const buenas = orden.asignaciones.reduce((sum, a) => sum + (a.cantidadBuena || 0), 0);
+  const yaEntregadas = orden.entregas.reduce((sum, e) => sum + e.cantidad, 0);
+  const disponibles = Math.max(0, buenas - yaEntregadas);
+
+  if (isNaN(cantidad) || cantidad <= 0) {
+    return { error: "Ingresa una cantidad válida mayor a 0." };
+  }
+  if (cantidad > disponibles) {
+    return {
+      error: `Solo hay ${disponibles} prendas listas y pendientes por entregar al cliente.`,
+    };
+  }
+
+  const fechaEntrega = fechaRaw ? new Date(`${fechaRaw}T12:00:00`) : new Date();
+  if (isNaN(fechaEntrega.getTime())) {
+    return { error: "Fecha de entrega inválida." };
+  }
+
+  const lotesPendientes = orden.asignaciones.filter((a) => a.estadoLote !== "ENTREGADO").length;
+  const asignadasNoReproceso = orden.asignaciones
+    .filter((a) => !a.esReproceso)
+    .reduce((sum, a) => sum + a.cantidadAsignada, 0);
+  const pendientesPorAsignar = Math.max(0, orden.cantidadTotal - asignadasNoReproceso);
+
+  const debeCerrar =
+    cerrarOrden ||
+    (lotesPendientes === 0 && pendientesPorAsignar === 0 && yaEntregadas + cantidad >= buenas);
+
+  await prisma.$transaction([
+    prisma.entregaCliente.create({
+      data: {
+        ordenId,
+        empresaId: empresa.id,
+        cantidad,
+        fecha: fechaEntrega,
+        nota,
+      },
+    }),
+    ...(debeCerrar
+      ? [
+          prisma.ordenProduccion.update({
+            where: { id: ordenId },
+            data: { estado: "ENTREGADO", fechaEntregado: fechaEntrega },
+          }),
+        ]
+      : []),
+  ]);
+
+  revalidatePath(`/ordenes/${ordenId}`);
+  revalidatePath(`/ordenes/${ordenId}/resumen`);
+  revalidatePath("/ordenes");
+  revalidatePath("/");
+
+  return { cerrada: debeCerrar };
+}
+
+export async function cerrarOrdenEntregada(ordenId: string) {
+  const { empresa } = await requireAuth();
+
+  const orden = await prisma.ordenProduccion.findUnique({
+    where: { id: ordenId, empresaId: empresa.id },
+    include: {
+      asignaciones: true,
+      entregas: { orderBy: { fecha: "desc" } },
+    },
+  });
+
+  if (!orden) return { error: "Orden no encontrada." };
+  if (orden.estado !== "CONFECCION") {
+    return { error: "Solo se pueden cerrar órdenes en etapa de Confección." };
+  }
+
+  const buenas = orden.asignaciones.reduce((sum, a) => sum + (a.cantidadBuena || 0), 0);
+  if (orden.entregas.length === 0 && buenas === 0) {
+    return { error: "Debes recibir prendas de talleres antes de cerrar la orden." };
+  }
+
+  await prisma.ordenProduccion.update({
+    where: { id: ordenId },
+    data: {
+      estado: "ENTREGADO",
+      fechaEntregado: orden.entregas[0]?.fecha || new Date(),
+    },
+  });
+
+  revalidatePath(`/ordenes/${ordenId}`);
+  revalidatePath(`/ordenes/${ordenId}/resumen`);
+  revalidatePath("/ordenes");
+  revalidatePath("/");
+}
+
+export async function eliminarEntregaCliente(entregaId: string) {
+  const { user, empresa } = await requireAuth();
+  const { canDelete } = await import("@/lib/permissions");
+  if (!canDelete(user.rol)) {
+    return { error: "Solo un Administrador puede eliminar entregas registradas." };
+  }
+
+  const entrega = await prisma.entregaCliente.findUnique({
+    where: { id: entregaId, empresaId: empresa.id },
+    include: { orden: true },
+  });
+
+  if (!entrega) return { error: "Entrega no encontrada." };
+  if (entrega.orden.estado === "ENTREGADO") {
+    return { error: "No se pueden eliminar entregas de una orden ya cerrada." };
+  }
+
+  await prisma.entregaCliente.delete({ where: { id: entregaId } });
+
+  revalidatePath(`/ordenes/${entrega.ordenId}`);
+  revalidatePath("/ordenes");
+  revalidatePath("/");
+}
+
 export async function guardarCostosMateriales(ordenId: string, costosMateriales: string) {
   try {
     const { user, empresa } = await requireAuth();
-    const { canViewCosts } = await import("@/lib/permissions");
+    const [{ canViewCosts }, { parseCostosMateriales }] = await Promise.all([
+      import("@/lib/permissions"),
+      import("@/lib/ordenes"),
+    ]);
     if (!canViewCosts(user.rol)) {
       return { error: "No tienes permiso para gestionar costos." };
     }
+    const parsed = parseCostosMateriales(costosMateriales);
+    const precioVentaUnitario =
+      parsed.precioVenta && parsed.precioVenta > 0 ? parsed.precioVenta : null;
+
     await prisma.ordenProduccion.update({
       where: { id: ordenId, empresaId: empresa.id },
-      data: { costosMateriales }
+      data: {
+        costosMateriales,
+        precioVentaUnitario,
+      },
     });
+    revalidatePath(`/ordenes/${ordenId}`);
+    revalidatePath(`/ordenes/${ordenId}/resumen`);
+    revalidatePath("/finanzas");
     return { success: true };
-  } catch (error: any) {
+  } catch {
     return { error: "No se pudo guardar los costos." };
   }
 }

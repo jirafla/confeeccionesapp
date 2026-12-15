@@ -1,11 +1,14 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Bell, X, Check, ChevronRight } from "lucide-react";
+import { Bell, X, Check, ChevronRight, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import ModalPortal from "./ModalPortal";
 import type { NotificacionItem } from "@/app/api/notificaciones/route";
+import { construirMensajeWhatsAppLote, getContactoLinks } from "@/lib/talleres";
+
+const emptySubscribe = () => () => {};
 
 function getTodayKey() {
   const d = new Date();
@@ -62,15 +65,22 @@ async function dispararNotificacionNativa(payload: {
 export default function NotificationCenter({
   variant = "icon",
   collapsed = false,
+  empresaNombre,
 }: {
   variant?: "icon" | "nav-item";
   collapsed?: boolean;
+  empresaNombre?: string;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [notificaciones, setNotificaciones] = useState<NotificacionItem[]>([]);
   const [readIds, setReadIds] = useState<string[]>([]);
-  const [pushSupported, setPushSupported] = useState(false);
   const [pushEnabled, setPushEnabled] = useState(false);
+
+  const pushSupported = useSyncExternalStore(
+    emptySubscribe,
+    () => typeof window !== "undefined" && "Notification" in window,
+    () => false
+  );
 
   const cargarNotificaciones = useCallback(async () => {
     try {
@@ -81,13 +91,23 @@ export default function NotificationCenter({
       setNotificaciones(items);
 
       const todayKey = getTodayKey();
+      const savedRead = localStorage.getItem(`confeccion_notifs_read_${todayKey}`);
+      if (savedRead) {
+        try {
+          setReadIds(JSON.parse(savedRead));
+        } catch {
+          setReadIds([]);
+        }
+      }
+
       const enabledLocal = localStorage.getItem("confeccion_push_enabled") === "true";
-      if (
-        enabledLocal &&
+      const permisoGranted =
         typeof window !== "undefined" &&
         "Notification" in window &&
-        Notification.permission === "granted"
-      ) {
+        Notification.permission === "granted";
+      setPushEnabled(permisoGranted && enabledLocal);
+
+      if (enabledLocal && permisoGranted) {
         const pushedKey = `confeccion_pushed_${todayKey}`;
         const pushedRaw = localStorage.getItem(pushedKey);
         const pushedList: string[] = pushedRaw ? JSON.parse(pushedRaw) : [];
@@ -115,29 +135,18 @@ export default function NotificationCenter({
   }, []);
 
   useEffect(() => {
-    const todayKey = getTodayKey();
-    const savedRead = localStorage.getItem(`confeccion_notifs_read_${todayKey}`);
-    if (savedRead) {
-      try {
-        setReadIds(JSON.parse(savedRead));
-      } catch {
-        setReadIds([]);
-      }
-    }
+    const id = setTimeout(() => {
+      void cargarNotificaciones();
+    }, 0);
 
-    if (typeof window !== "undefined" && "Notification" in window) {
-      setPushSupported(true);
-      setPushEnabled(
-        Notification.permission === "granted" &&
-          localStorage.getItem("confeccion_push_enabled") === "true"
-      );
-    }
-
-    cargarNotificaciones();
-
-    const onFocus = () => cargarNotificaciones();
+    const onFocus = () => {
+      void cargarNotificaciones();
+    };
     window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
+    return () => {
+      clearTimeout(id);
+      window.removeEventListener("focus", onFocus);
+    };
   }, [cargarNotificaciones]);
 
   const noLeidas = notificaciones.filter((n) => !readIds.includes(n.id));
@@ -169,7 +178,9 @@ export default function NotificationCenter({
       localStorage.setItem("confeccion_push_enabled", "true");
       setPushEnabled(true);
 
-      const urgente = notificaciones.find((n) => n.tipo === "HOY" || n.tipo === "VENCIDO") || notificaciones[0];
+      const urgente =
+        notificaciones.find((n) => n.tipo === "HOY" || n.tipo === "VENCIDO") ||
+        notificaciones[0];
       await dispararNotificacionNativa({
         title: urgente ? urgente.titulo : "Alertas Push activadas",
         body: urgente
@@ -228,7 +239,7 @@ export default function NotificationCenter({
           type="button"
           onClick={() => {
             setIsOpen(true);
-            cargarNotificaciones();
+            void cargarNotificaciones();
           }}
           title={collapsed ? "Notificaciones" : undefined}
           className={`relative w-full flex items-center ${
@@ -268,7 +279,7 @@ export default function NotificationCenter({
           type="button"
           onClick={() => {
             setIsOpen(true);
-            cargarNotificaciones();
+            void cargarNotificaciones();
           }}
           aria-label="Notificaciones"
           title="Notificaciones"
@@ -368,35 +379,70 @@ export default function NotificationCenter({
                   notificaciones.map((notif) => {
                     const meta = getStatusMeta(notif);
                     const isRead = readIds.includes(notif.id);
+                    const waLink =
+                      notif.tipo !== "CORTE_PENDIENTE" && notif.tallerTelefono
+                        ? getContactoLinks(
+                            notif.tallerTelefono,
+                            construirMensajeWhatsAppLote({
+                              tipo: "RECORDATORIO",
+                              tallerNombre: notif.tallerNombre,
+                              empresaNombre,
+                              ordenNombre: notif.ordenNombre,
+                              prendaNombre: notif.prendaNombre,
+                              cantidad: notif.cantidad,
+                              fechaEntrega: notif.fechaPactada,
+                            })
+                          )
+                        : null;
+
                     return (
-                      <Link
+                      <div
                         key={notif.id}
-                        href={notif.url}
-                        onClick={() => setIsOpen(false)}
-                        className={`flex items-start gap-3 px-5 py-3.5 hover:bg-slate-50 transition-colors group ${
+                        className={`flex items-center gap-2 pr-3 hover:bg-slate-50 transition-colors group ${
                           isRead ? "opacity-60" : ""
                         }`}
                       >
-                        <span className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${meta.dot}`} />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="text-xs font-bold text-slate-900 truncate group-hover:text-blue-600 transition-colors">
-                              Ref. {notif.ordenNombre}
-                              {notif.tipo !== "CORTE_PENDIENTE" && ` · ${notif.tallerNombre}`}
+                        <Link
+                          href={notif.url}
+                          onClick={() => setIsOpen(false)}
+                          className="flex-1 min-w-0 flex items-start gap-3 px-5 py-3.5"
+                        >
+                          <span className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${meta.dot}`} />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="text-xs font-bold text-slate-900 truncate group-hover:text-blue-600 transition-colors">
+                                Ref. {notif.ordenNombre}
+                                {notif.tipo !== "CORTE_PENDIENTE" && ` · ${notif.tallerNombre}`}
+                              </p>
+                              <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 ${meta.tagCls}`}>
+                                {meta.tag}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-500 mt-0.5 truncate">
+                              {meta.sub} · <span className="font-medium text-slate-700">{notif.cantidad} uds</span>
                             </p>
-                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 ${meta.tagCls}`}>
-                              {meta.tag}
-                            </span>
+                            <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+                              Cliente: {notif.clienteNombre}
+                            </p>
                           </div>
-                          <p className="text-xs text-slate-500 mt-0.5 truncate">
-                            {meta.sub} · <span className="font-medium text-slate-700">{notif.cantidad} uds</span>
-                          </p>
-                          <p className="text-[11px] text-slate-400 mt-0.5 truncate">
-                            Cliente: {notif.clienteNombre}
-                          </p>
-                        </div>
-                        <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-500 mt-1 shrink-0 transition-colors" />
-                      </Link>
+                          {!waLink && (
+                            <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-500 mt-1 shrink-0 transition-colors" />
+                          )}
+                        </Link>
+
+                        {waLink && (
+                          <a
+                            href={waLink.whatsappHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={`Recordar por WhatsApp a ${notif.tallerNombre}`}
+                            aria-label={`Recordar por WhatsApp a ${notif.tallerNombre}`}
+                            className="p-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 shrink-0 transition-colors"
+                          >
+                            <MessageCircle className="w-4 h-4" />
+                          </a>
+                        )}
+                      </div>
                     );
                   })
                 )}

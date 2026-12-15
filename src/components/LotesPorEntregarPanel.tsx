@@ -9,8 +9,10 @@ import {
   PackageCheck,
   Calendar,
   CheckCircle2,
+  MessageCircle,
 } from "lucide-react";
 import BuscadorHistorial from "./BuscadorHistorial";
+import { construirMensajeWhatsAppLote, getContactoLinks } from "@/lib/talleres";
 
 export type LotePendienteDashboard = {
   id: string;
@@ -22,15 +24,35 @@ export type LotePendienteDashboard = {
   tallerNombre: string;
   tallerTelefono: string | null;
   cantidadAsignada: number;
+  coloresAsignados?: string | null;
   fechaEnvio: string;
-  fechaEntregaEsperada: string;
+  fechaEntregaEsperada: string | null;
   esReproceso: boolean;
 };
 
-function calcularEstadoLote(fechaIso: string) {
+function calcularEstadoLote(fechaIso: string | null) {
+  if (!fechaIso) {
+    return {
+      label: "Sin fecha pactada",
+      shortLabel: "Sin fecha",
+      pillCls: "bg-slate-100 text-slate-500",
+      dotCls: "bg-slate-400",
+      fechaFormateada: "Sin fecha",
+    };
+  }
+
   const hoy = new Date();
   hoy.setHours(0, 0, 0, 0);
   const meta = new Date(fechaIso);
+  if (isNaN(meta.getTime())) {
+    return {
+      label: "Sin fecha pactada",
+      shortLabel: "Sin fecha",
+      pillCls: "bg-slate-100 text-slate-500",
+      dotCls: "bg-slate-400",
+      fechaFormateada: "Sin fecha",
+    };
+  }
   meta.setHours(0, 0, 0, 0);
 
   const diffDays = Math.round((meta.getTime() - hoy.getTime()) / (1000 * 60 * 60 * 24));
@@ -82,6 +104,7 @@ function calcularEstadoLote(fechaIso: string) {
 
 export default function LotesPorEntregarPanel({
   lotes,
+  empresaNombre,
   nombrePeriodo,
   totalHistorial,
   query,
@@ -89,6 +112,7 @@ export default function LotesPorEntregarPanel({
   historialContent,
 }: {
   lotes: LotePendienteDashboard[];
+  empresaNombre?: string;
   nombrePeriodo: string;
   totalHistorial: number;
   query: string;
@@ -181,15 +205,29 @@ export default function LotesPorEntregarPanel({
           </div>
         ) : (
           <>
-            {/* Móvil: lista limpia igual al historial */}
+            {/* Móvil: lista limpia con botón rápido de WhatsApp */}
             <ul className="sm:hidden divide-y divide-slate-100">
               {lotesFiltrados.map((lote) => {
                 const est = calcularEstadoLote(lote.fechaEntregaEsperada);
+                const contacto = getContactoLinks(
+                  lote.tallerTelefono,
+                  construirMensajeWhatsAppLote({
+                    tipo: "RECORDATORIO",
+                    tallerNombre: lote.tallerNombre,
+                    empresaNombre,
+                    ordenNombre: lote.ordenNombre,
+                    prendaNombre: lote.prendaNombre,
+                    cantidad: lote.cantidadAsignada,
+                    coloresAsignados: lote.coloresAsignados,
+                    fechaEntrega: lote.fechaEntregaEsperada,
+                  })
+                );
+
                 return (
-                  <li key={lote.id}>
+                  <li key={lote.id} className="flex items-center gap-2 pr-3 active:bg-slate-50">
                     <Link
                       href={`/ordenes/${lote.ordenId}`}
-                      className="flex items-center gap-3 p-4 active:bg-slate-50"
+                      className="flex-1 min-w-0 flex items-center gap-3 p-4"
                     >
                       <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center shrink-0">
                         <Factory className="w-5 h-5 text-blue-600" />
@@ -205,7 +243,10 @@ export default function LotesPorEntregarPanel({
                           </p>
                         </div>
                         <p className="text-xs text-slate-500 truncate mt-0.5">
-                          {lote.clienteNombre} • Pactada {est.fechaFormateada}
+                          {lote.clienteNombre} •{" "}
+                          {est.fechaFormateada === "Sin fecha"
+                            ? "Sin fecha pactada"
+                            : `Pactada ${est.fechaFormateada}`}
                         </p>
                       </div>
                       <div className="text-right shrink-0 space-y-1">
@@ -215,6 +256,19 @@ export default function LotesPorEntregarPanel({
                         </span>
                       </div>
                     </Link>
+
+                    {contacto && (
+                      <a
+                        href={contacto.whatsappHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={`Enviar recordatorio por WhatsApp a ${lote.tallerNombre}`}
+                        aria-label={`Enviar recordatorio por WhatsApp a ${lote.tallerNombre}`}
+                        className="p-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 shrink-0 transition-colors"
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                      </a>
+                    )}
                   </li>
                 );
               })}
@@ -231,12 +285,26 @@ export default function LotesPorEntregarPanel({
                     <th className="py-3 px-4">Prendas</th>
                     <th className="py-3 px-4">Entrega Pactada</th>
                     <th className="py-3 px-4">Estado</th>
-                    <th className="py-3 px-4 text-right">Acción</th>
+                    <th className="py-3 px-4 text-right">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {lotesFiltrados.map((lote) => {
                     const est = calcularEstadoLote(lote.fechaEntregaEsperada);
+                    const contacto = getContactoLinks(
+                      lote.tallerTelefono,
+                      construirMensajeWhatsAppLote({
+                        tipo: "RECORDATORIO",
+                        tallerNombre: lote.tallerNombre,
+                        empresaNombre,
+                        ordenNombre: lote.ordenNombre,
+                        prendaNombre: lote.prendaNombre,
+                        cantidad: lote.cantidadAsignada,
+                        coloresAsignados: lote.coloresAsignados,
+                        fechaEntrega: lote.fechaEntregaEsperada,
+                      })
+                    );
+
                     return (
                       <tr key={lote.id} className="hover:bg-slate-50/70 transition-colors">
                         <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap">
@@ -280,13 +348,26 @@ export default function LotesPorEntregarPanel({
                           </span>
                         </td>
                         <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                          <Link
-                            href={`/ordenes/${lote.ordenId}`}
-                            title="Ver orden y recibir lote"
-                            className="inline-flex items-center justify-center p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                          >
-                            <ArrowRight className="w-4 h-4" />
-                          </Link>
+                          <div className="inline-flex items-center gap-1">
+                            {contacto && (
+                              <a
+                                href={contacto.whatsappHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="Recordar por WhatsApp"
+                                className="inline-flex items-center justify-center p-2 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors"
+                              >
+                                <MessageCircle className="w-4 h-4" />
+                              </a>
+                            )}
+                            <Link
+                              href={`/ordenes/${lote.ordenId}`}
+                              title="Ver orden y recibir lote"
+                              className="inline-flex items-center justify-center p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                            >
+                              <ArrowRight className="w-4 h-4" />
+                            </Link>
+                          </div>
                         </td>
                       </tr>
                     );

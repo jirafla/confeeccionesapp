@@ -43,6 +43,7 @@ export async function GET() {
       where: {
         empresaId: dbUser.empresaId,
         estadoLote: "ASIGNADO",
+        fechaEntregaEsperada: { not: null },
         orden: {
           estado: { not: "ENTREGADO" },
         },
@@ -67,6 +68,7 @@ export async function GET() {
     const notificaciones: NotificacionItem[] = [];
 
     for (const asig of asignaciones) {
+      if (!asig.fechaEntregaEsperada) continue;
       const meta = new Date(asig.fechaEntregaEsperada);
       meta.setHours(0, 0, 0, 0);
 
