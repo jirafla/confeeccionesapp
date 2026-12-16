@@ -11,7 +11,9 @@ import {
   Calendar,
   AlertCircle,
   AlertTriangle,
-  Scissors
+  Scissors,
+  Crown,
+  MessageCircle,
 } from "lucide-react";
 import DashboardCharts from "@/components/DashboardCharts";
 import PaginacionHistorial from "@/components/PaginacionHistorial";
@@ -20,6 +22,7 @@ import ExportarProduccionExcelButton from "@/components/ExportarProduccionExcelB
 import LotesPorEntregarPanel, { LotePendienteDashboard } from "@/components/LotesPorEntregarPanel";
 import { requireAuth } from "@/lib/auth";
 import { nombreOrden } from "@/lib/ordenes";
+import { getPlanEfectivo, getSoporteWhatsAppUrl } from "@/lib/planes";
 import { Prisma } from "@prisma/client";
 
 const fmtFecha = (d: Date) => d.toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" });
@@ -52,6 +55,23 @@ export default async function Home(props: {
   const nombrePeriodo = `${NOMBRES_MESES[mesSeleccionado - 1]} ${anioSeleccionado}`;
 
   const { empresa } = await requireAuth();
+  const planInfo = getPlanEfectivo(empresa);
+  const mostrarBannerPlan =
+    planInfo.planEfectivo === "FREE" ||
+    (planInfo.planEfectivo === "PREMIUM" &&
+      planInfo.diasRestantes !== null &&
+      planInfo.diasRestantes <= 5);
+  const whatsappPlanUrl = mostrarBannerPlan
+    ? getSoporteWhatsAppUrl({
+        empresaNombre: empresa.nombre,
+        empresaId: empresa.id,
+        motivo: planInfo.estaVencido
+          ? "Renovar Plan Premium vencido"
+          : planInfo.planEfectivo === "PREMIUM"
+          ? `Renovar Plan Premium (vence en ${planInfo.diasRestantes} día(s))`
+          : "Activar Plan Premium (Mensual o Anual)",
+      })
+    : "";
 
   // 1. Talleres con sus asignaciones (Estado activo en tiempo real)
   const talleres = await prisma.taller.findMany({
@@ -252,6 +272,64 @@ export default async function Home(props: {
         mesActual={mesActual}
         anioActual={anioActual}
       />
+
+      {/* AVISO COMPACTO DE PLAN (SOLO EN FREE O PREMIUM PRÓXIMO A VENCER) */}
+      {mostrarBannerPlan && (
+        <div
+          className={`rounded-2xl p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+            planInfo.estaVencido ||
+            (planInfo.planEfectivo === "PREMIUM" && (planInfo.diasRestantes ?? 99) <= 5)
+              ? "bg-amber-50/90 border-amber-200"
+              : "bg-gradient-to-r from-indigo-50 via-white to-blue-50/80 border-indigo-200/80 shadow-xs"
+          }`}
+        >
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div
+              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                planInfo.estaVencido || planInfo.planEfectivo === "PREMIUM"
+                  ? "bg-amber-100 text-amber-700"
+                  : "bg-indigo-600 text-white"
+              }`}
+            >
+              <Crown className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-slate-900 leading-snug">
+                {planInfo.estaVencido
+                  ? "Tu Plan Premium venció · Modo Free activo"
+                  : planInfo.planEfectivo === "PREMIUM"
+                  ? `Tu Plan Premium vence en ${planInfo.diasRestantes} ${
+                      planInfo.diasRestantes === 1 ? "día" : "días"
+                    }`
+                  : "Estás en el Plan Free (1 orden/mes · Finanzas bloqueado)"}
+              </p>
+              <p className="text-xs text-slate-600 mt-0.5 leading-snug">
+                {planInfo.planEfectivo === "PREMIUM"
+                  ? "Renueva tu plan Mensual o Anual para no perder el acceso a Finanzas ni a creaciones ilimitadas."
+                  : "Activa Plan Premium (Mensual o Anual) para desbloquear órdenes ilimitadas, control de finanzas, ganancias y equipo."}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/configuracion?tab=plan"
+              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
+            >
+              Ver mi plan
+            </Link>
+            <a
+              href={whatsappPlanUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span>{planInfo.planEfectivo === "PREMIUM" ? "Renovar" : "Activar Premium"}</span>
+            </a>
+          </div>
+        </div>
+      )}
 
       {/* SECCIÓN 1: KPIS DE TALLERES */}
       <div>

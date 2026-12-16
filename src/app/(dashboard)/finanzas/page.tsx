@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { requireAuth } from "@/lib/auth";
 import { canDelete, canViewCosts } from "@/lib/permissions";
+import { getPlanEfectivo } from "@/lib/planes";
+import FinanzasUpgradeView from "@/components/FinanzasUpgradeView";
 import { prisma } from "@/lib/prisma";
 import {
   calcularResumenCostosOrden,
@@ -60,6 +62,18 @@ export default async function FinanzasPage(props: {
   if (!canViewCosts(user.rol)) {
     redirect("/");
   }
+
+  const planInfo = getPlanEfectivo(empresa);
+  if (planInfo.planEfectivo !== "PREMIUM") {
+    return (
+      <FinanzasUpgradeView
+        empresaNombre={empresa.nombre}
+        empresaId={empresa.id}
+        estaVencido={planInfo.estaVencido}
+      />
+    );
+  }
+
   const permiteEliminar = canDelete(user.rol);
 
   const searchParams = await props.searchParams;

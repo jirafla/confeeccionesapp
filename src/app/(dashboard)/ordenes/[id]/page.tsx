@@ -39,6 +39,7 @@ import {
   calcularVariantesDisponiblesOrden,
 } from "@/lib/ordenes";
 import { canViewCosts, canDelete } from "@/lib/permissions";
+import { getPlanEfectivo } from "@/lib/planes";
 import { calcularCobroOrden } from "@/lib/finanzas";
 import {
   TallerConCarga,
@@ -58,6 +59,8 @@ export default async function OrdenDetail({
   params: Promise<{ id: string }>;
 }) {
   const { user, empresa } = await requireAuth();
+  const planInfo = getPlanEfectivo(empresa);
+  const esPlanPremium = planInfo.planEfectivo === "PREMIUM";
   const mostrarPrecios = canViewCosts(user.rol);
   const permiteEliminar = canDelete(user.rol);
   const { id } = await params;
@@ -250,7 +253,7 @@ export default async function OrdenDetail({
               insumosColoresIniciales={insumosOverrides}
             />
           )}
-          {mostrarPrecios && cobroOrden && (
+          {mostrarPrecios && esPlanPremium && cobroOrden && (
             <CobrosClienteModal
               ordenId={orden.id}
               ordenNombre={nombre}

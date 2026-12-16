@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { isSuperAdminEmail } from '@/lib/superadmin-email'
 
 export async function updateSession(request: NextRequest) {
   try {
@@ -84,11 +85,31 @@ export async function updateSession(request: NextRequest) {
       return NextResponse.redirect(url)
     }
 
-    // Si el usuario está logueado y trata de ir a /login, redirigir al panel
-    if (user && request.nextUrl.pathname.startsWith('/login')) {
-      const url = request.nextUrl.clone()
-      url.pathname = '/'
-      return NextResponse.redirect(url)
+    if (user) {
+      const superAdmin = isSuperAdminEmail(user.email)
+      const pathname = request.nextUrl.pathname
+
+      if (pathname.startsWith('/login')) {
+        const url = request.nextUrl.clone()
+        url.pathname = superAdmin ? '/backoffice' : '/'
+        return NextResponse.redirect(url)
+      }
+
+      if (superAdmin) {
+        const allowedForSuperAdmin =
+          pathname.startsWith('/backoffice') ||
+          pathname.startsWith('/auth') ||
+          pathname.startsWith('/api')
+        if (!allowedForSuperAdmin) {
+          const url = request.nextUrl.clone()
+          url.pathname = '/backoffice'
+          return NextResponse.redirect(url)
+        }
+      } else if (pathname.startsWith('/backoffice')) {
+        const url = request.nextUrl.clone()
+        url.pathname = '/'
+        return NextResponse.redirect(url)
+      }
     }
 
     return supabaseResponse

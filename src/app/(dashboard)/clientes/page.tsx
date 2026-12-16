@@ -8,6 +8,8 @@ import ClienteEditModal from "@/components/ClienteEditModal";
 import DeleteConfirmModal from "@/components/DeleteConfirmModal";
 import { canDelete } from "@/lib/permissions";
 import { getContactoLinks } from "@/lib/talleres";
+import { PLAN_FREE_LIMITS, getPlanEfectivo } from "@/lib/planes";
+import QuotaStripFree from "@/components/QuotaStripFree";
 
 export default async function Clientes({
   searchParams,
@@ -15,27 +17,35 @@ export default async function Clientes({
   searchParams: Promise<{ q?: string }>;
 }) {
   const { user, empresa } = await requireAuth();
+  const planInfo = getPlanEfectivo(empresa);
   const permiteEliminar = canDelete(user.rol);
   const query = await searchParams;
   const q = query.q || "";
 
-  const clientes = await prisma.cliente.findMany({
-    where: {
-      empresaId: empresa.id,
-      ...(q ? {
-        OR: [
-          { nombre: { contains: q, mode: 'insensitive' } },
-          { telefono: { contains: q, mode: 'insensitive' } }
-        ]
-      } : {})
-    },
-    include: {
-      _count: {
-        select: { ordenes: true }
-      }
-    },
-    orderBy: { nombre: 'asc' }
-  });
+  const [clientes, totalClientesEmpresa] = await Promise.all([
+    prisma.cliente.findMany({
+      where: {
+        empresaId: empresa.id,
+        ...(q ? {
+          OR: [
+            { nombre: { contains: q, mode: 'insensitive' } },
+            { telefono: { contains: q, mode: 'insensitive' } }
+          ]
+        } : {})
+      },
+      include: {
+        _count: {
+          select: { ordenes: true }
+        }
+      },
+      orderBy: { nombre: 'asc' }
+    }),
+    planInfo.planEfectivo === "FREE" && q
+      ? prisma.cliente.count({ where: { empresaId: empresa.id } })
+      : Promise.resolve<number | null>(null),
+  ]);
+
+  const totalCuotaClientes = totalClientesEmpresa ?? clientes.length;
 
   return (
     <div className="space-y-5 sm:space-y-6 animate-in fade-in duration-500">
@@ -58,6 +68,14 @@ export default async function Clientes({
       <div className="bg-white p-2.5 rounded-2xl shadow-sm border border-slate-200/70">
         <SearchInput placeholder="Buscar por nombre o teléfono..." />
       </div>
+
+      {planInfo.planEfectivo === "FREE" && (
+        <QuotaStripFree
+          label="Clientes registrados"
+          usado={totalCuotaClientes}
+          limite={PLAN_FREE_LIMITS.clientes}
+        />
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5">
         {clientes.map((cliente) => {

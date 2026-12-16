@@ -181,7 +181,11 @@ export default function LoginForm({
                 setIsLoading(false)
               } else if (result?.success) {
                 toast.success('Iniciando sesión...')
-                window.location.href = '/'
+                const nextPath =
+                  'redirectTo' in result && typeof result.redirectTo === 'string'
+                    ? result.redirectTo
+                    : '/'
+                window.location.href = nextPath
               }
               return
             }

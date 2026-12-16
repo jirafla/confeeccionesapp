@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { verificarLimiteCreacion } from "@/lib/plan-guard";
 
 /** Sube un archivo al bucket público `referencias` y devuelve su URL pública (o null si no hay archivo). */
 async function subirArchivo(empresaId: string, file: File | null, tipo: "diseno" | "optitex") {
@@ -22,6 +23,11 @@ async function subirArchivo(empresaId: string, file: File | null, tipo: "diseno"
 
 export async function createReferencia(formData: FormData) {
   const { empresa } = await requireAuth();
+
+  const check = await verificarLimiteCreacion(empresa, "REFERENCIA");
+  if (!check.permitido) {
+    return { error: check.error };
+  }
 
   const codigo = (formData.get("codigo") as string)?.trim();
   const nombrePrenda = (formData.get("nombrePrenda") as string)?.trim() || null;

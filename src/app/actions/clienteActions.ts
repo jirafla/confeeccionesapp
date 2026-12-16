@@ -3,11 +3,18 @@
 import { requireAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
+import { verificarLimiteCreacion } from "@/lib/plan-guard";
 
 export async function createCliente(formData: FormData) {
   const { empresa } = await requireAuth();
-  const nombre = formData.get("nombre") as string;
-  const telefono = formData.get("telefono") as string;
+
+  const check = await verificarLimiteCreacion(empresa, "CLIENTE");
+  if (!check.permitido) {
+    return { error: check.error };
+  }
+
+  const nombre = ((formData.get("nombre") as string) || "").trim();
+  const telefono = ((formData.get("telefono") as string) || "").trim() || null;
 
   if (!nombre) return { error: "El nombre es requerido." };
 

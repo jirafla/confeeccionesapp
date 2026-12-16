@@ -10,6 +10,8 @@ import { calcularPagoLote, getCapacidadInfo, getContactoLinks } from "@/lib/tall
 
 import { requireAuth } from "@/lib/auth";
 import { canViewCosts } from "@/lib/permissions";
+import { PLAN_FREE_LIMITS, getPlanEfectivo } from "@/lib/planes";
+import QuotaStripFree from "@/components/QuotaStripFree";
 
 export default async function Talleres({
   searchParams,
@@ -17,13 +19,14 @@ export default async function Talleres({
   searchParams: Promise<{ q?: string; sort?: string; destacados?: string }>;
 }) {
   const { user, empresa } = await requireAuth();
+  const planInfo = getPlanEfectivo(empresa);
   const mostrarPrecios = canViewCosts(user.rol);
   const query = await searchParams;
   const q = query.q || "";
   const sort = query.sort === "asc" ? "asc" : "desc";
   const soloDestacados = query.destacados === "1";
 
-  const [talleres, asignacionesPendientes, lotesActivosRaw] = await Promise.all([
+  const [talleres, asignacionesPendientes, lotesActivosRaw, totalTalleresEmpresa] = await Promise.all([
     prisma.taller.findMany({
       where: {
         empresaId: empresa.id,
@@ -69,7 +72,12 @@ export default async function Talleres({
         cantidadAsignada: true,
       },
     }),
+    planInfo.planEfectivo === "FREE" && (q || soloDestacados)
+      ? prisma.taller.count({ where: { empresaId: empresa.id } })
+      : Promise.resolve<number | null>(null),
   ]);
+
+  const totalCuotaTalleres = totalTalleresEmpresa ?? talleres.length;
 
   const saldosPorTaller = new Map<string, number>();
   for (const a of asignacionesPendientes) {
@@ -119,6 +127,14 @@ export default async function Talleres({
           <TalleresSortSelect />
         </div>
       </div>
+
+      {planInfo.planEfectivo === "FREE" && (
+        <QuotaStripFree
+          label="Talleres registrados"
+          usado={totalCuotaTalleres}
+          limite={PLAN_FREE_LIMITS.talleres}
+        />
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5">
         {talleres.map((taller) => {

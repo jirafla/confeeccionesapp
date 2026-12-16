@@ -8,6 +8,7 @@ import { getSiteUrl } from "@/lib/site-url"
 import { translateAuthError } from "@/lib/auth-errors"
 import { createClient } from "@/utils/supabase/server"
 import { createClient as createSupabaseClient } from "@supabase/supabase-js"
+import { verificarLimiteCreacion } from "@/lib/plan-guard"
 
 function createStatelessSupabase() {
   return createSupabaseClient(
@@ -43,8 +44,8 @@ export async function updateEmpresaAction(formData: FormData, empresaId: string)
     
     revalidatePath("/configuracion");
     return { success: true };
-  } catch (error: any) {
-    return { error: error.message }
+  } catch (error: unknown) {
+    return { error: error instanceof Error ? error.message : "Error al actualizar empresa." }
   }
 }
 
@@ -53,6 +54,11 @@ export async function crearInvitacionAction(formData: FormData) {
 
   if (!canManageUsers(user.rol)) {
     return { error: "Solo un Administrador puede invitar colaboradores." };
+  }
+
+  const limiteCheck = await verificarLimiteCreacion(empresa, "USUARIO");
+  if (!limiteCheck.permitido) {
+    return { error: limiteCheck.error };
   }
 
   const email = ((formData.get("email") as string) || "").trim().toLowerCase();

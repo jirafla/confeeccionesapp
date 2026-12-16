@@ -7,6 +7,8 @@ import { createClient } from '@/utils/supabase/server'
 import { prisma } from '@/lib/prisma'
 import { getSiteUrl } from '@/lib/site-url'
 import { translateAuthError } from '@/lib/auth-errors'
+import { verificarLimiteCreacion } from '@/lib/plan-guard'
+import { isSuperAdminEmail } from '@/lib/superadmin-email'
 
 function checkConfig() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -67,8 +69,14 @@ export async function login(formData: FormData) {
     }
 
     if (data.user) {
+      const userEmail = (data.user.email || email).trim().toLowerCase()
+
+      if (isSuperAdminEmail(userEmail)) {
+        revalidatePath('/', 'layout')
+        return { success: true, redirectTo: '/backoffice' }
+      }
+
       try {
-        const userEmail = (data.user.email || email).trim().toLowerCase()
         const dbUser = await prisma.usuario.findUnique({ where: { id: data.user.id } })
 
         if (!dbUser) {
@@ -106,7 +114,7 @@ export async function login(formData: FormData) {
     }
 
     revalidatePath('/', 'layout')
-    return { success: true }
+    return { success: true, redirectTo: '/' }
   } catch (err: unknown) {
     console.error('Error imprevisto en login:', err)
     const msg = err instanceof Error ? err.message : undefined
@@ -156,6 +164,14 @@ export async function signup(formData: FormData) {
     if (empresaId) {
       empresa = await prisma.empresa.findUnique({ where: { id: empresaId } })
       if (!empresa) return { error: 'El ID de Invitación no existe' }
+
+      const limiteCheck = await verificarLimiteCreacion(empresa, 'USUARIO')
+      if (!limiteCheck.permitido) {
+        return {
+          error:
+            'Esta empresa está en Plan Free (máximo 1 usuario) y no puede agregar colaboradores. El administrador debe activar Plan Premium.',
+        }
+      }
     }
 
     const siteUrl = await getSiteUrl()

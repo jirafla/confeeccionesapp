@@ -7,6 +7,12 @@ import ImageLightbox from "@/components/ImageLightbox";
 import OrdenesFiltros from "@/components/OrdenesFiltros";
 import { nombreOrden, estadoOrden, parseVariantes } from "@/lib/ordenes";
 import { getEstadoFechaLote } from "@/lib/talleres";
+import {
+  PLAN_FREE_LIMITS,
+  getPlanEfectivo,
+  getRangoMesActual,
+} from "@/lib/planes";
+import QuotaStripFree from "@/components/QuotaStripFree";
 import type { Prisma } from "@prisma/client";
 
 export default async function Ordenes({
@@ -15,15 +21,28 @@ export default async function Ordenes({
   searchParams: Promise<{ q?: string; cliente?: string; estado?: string }>;
 }) {
   const { empresa } = await requireAuth();
+  const planInfo = getPlanEfectivo(empresa);
   const query = await searchParams;
   const q = (query.q || "").trim();
   const clienteId = query.cliente || "";
   const estadoFiltro = query.estado || "";
 
-  const clientes = await prisma.cliente.findMany({
-    where: { empresaId: empresa.id },
-    orderBy: { nombre: 'asc' }
-  });
+  const { inicioMes, finMes } = getRangoMesActual();
+
+  const [clientes, ordenesMesActual] = await Promise.all([
+    prisma.cliente.findMany({
+      where: { empresaId: empresa.id },
+      orderBy: { nombre: 'asc' }
+    }),
+    planInfo.planEfectivo === "FREE"
+      ? prisma.ordenProduccion.count({
+          where: {
+            empresaId: empresa.id,
+            createdAt: { gte: inicioMes, lt: finMes },
+          },
+        })
+      : Promise.resolve(0),
+  ]);
 
   // Permite buscar por nombre de orden: "5370-2" => referencia 5370, consecutivo 2
   const textoFiltros: Prisma.OrdenProduccionWhereInput[] = [];
@@ -82,6 +101,14 @@ export default async function Ordenes({
         estadoFiltro={estadoFiltro}
         clientes={clientes}
       />
+
+      {planInfo.planEfectivo === "FREE" && (
+        <QuotaStripFree
+          label="Órdenes este mes"
+          usado={ordenesMesActual}
+          limite={PLAN_FREE_LIMITS.ordenesPorMes}
+        />
+      )}
 
       <div className="grid grid-cols-1 gap-3 sm:gap-4">
         {ordenes.map((orden) => {

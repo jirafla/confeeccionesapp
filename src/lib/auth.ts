@@ -1,6 +1,7 @@
 import { createClient } from '@/utils/supabase/server'
 import { prisma } from './prisma'
 import { redirect } from 'next/navigation'
+import { isSuperAdminEmail } from './superadmin-email'
 
 export async function requireAuth() {
   const supabase = await createClient()
@@ -8,6 +9,10 @@ export async function requireAuth() {
 
   if (!user) {
     redirect('/login')
+  }
+
+  if (isSuperAdminEmail(user.email)) {
+    redirect('/backoffice')
   }
 
   const dbUser = await prisma.usuario.findUnique({

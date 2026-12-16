@@ -13,6 +13,13 @@ model Empresa {
   nombre      String
   nit         String?   
   
+  plan           String    @default("FREE") // "FREE" | "PREMIUM"
+  planCiclo      String?   // "MENSUAL" | "ANUAL" | "INDEFINIDO"
+  estadoCuenta   String    @default("ACTIVA") // "ACTIVA" | "SUSPENDIDA"
+  planActivadoEn DateTime?
+  planVenceEn    DateTime?
+  notaBackoffice String?
+
   usuarios     Usuario[]
   invitaciones Invitacion[]
   talleres     Taller[]
@@ -23,9 +30,26 @@ model Empresa {
   entregas     EntregaCliente[]
   cobros       CobroCliente[]
   gastos       GastoOperativo[]
+  cambiosPlan  CambioPlanLog[]
 
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+}
+
+model CambioPlanLog {
+  id           String    @id @default(cuid())
+  planAnterior String
+  planNuevo    String
+  planCiclo    String?
+  estadoNuevo  String
+  venceEn      DateTime?
+  actorEmail   String
+  nota         String?
+
+  empresaId    String
+  empresa      Empresa   @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  createdAt    DateTime  @default(now())
 }
 
 model Usuario {

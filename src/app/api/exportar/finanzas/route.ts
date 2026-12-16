@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { canViewCosts } from "@/lib/permissions";
+import { verificarAccesoFinanzas } from "@/lib/plan-guard";
 import {
   calcularResumenCostosOrden,
   estadoOrden,
@@ -35,7 +36,16 @@ export async function GET(req: NextRequest) {
       select: {
         empresaId: true,
         rol: true,
-        empresa: { select: { nombre: true } },
+        empresa: {
+          select: {
+            nombre: true,
+            plan: true,
+            planCiclo: true,
+            estadoCuenta: true,
+            planActivadoEn: true,
+            planVenceEn: true,
+          },
+        },
       },
     });
 
@@ -46,6 +56,14 @@ export async function GET(req: NextRequest) {
     if (!canViewCosts(dbUser.rol)) {
       return NextResponse.json(
         { error: "No tienes permiso para exportar el reporte financiero." },
+        { status: 403 }
+      );
+    }
+
+    const accesoPlan = verificarAccesoFinanzas(dbUser.empresa);
+    if (!accesoPlan.permitido) {
+      return NextResponse.json(
+        { error: accesoPlan.error || "Módulo exclusivo del Plan Premium." },
         { status: 403 }
       );
     }

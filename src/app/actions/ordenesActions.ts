@@ -4,9 +4,15 @@ import { requireAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { verificarLimiteCreacion } from "@/lib/plan-guard";
 
 export async function createOrden(formData: FormData) {
   const { empresa } = await requireAuth();
+
+  const check = await verificarLimiteCreacion(empresa, "ORDEN");
+  if (!check.permitido) {
+    return { error: check.error };
+  }
 
   const clienteId = formData.get("clienteId") as string;
   const referenciaId = formData.get("referenciaId") as string;

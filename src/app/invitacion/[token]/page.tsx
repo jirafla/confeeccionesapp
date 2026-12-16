@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getRoleInfo } from "@/lib/permissions";
+import { verificarLimiteCreacion } from "@/lib/plan-guard";
 import Link from "next/link";
 import { Scissors, AlertCircle } from "lucide-react";
 import AceptarInvitacionForm from "./AceptarInvitacionForm";
@@ -19,7 +20,13 @@ export default async function InvitacionPage({
   const expirada = invitacion ? invitacion.expiresAt < new Date() : false;
   const invalida = !invitacion || invitacion.estado !== "PENDIENTE" || expirada;
 
-  if (invalida) {
+  const limitePlan =
+    invitacion && !invalida
+      ? await verificarLimiteCreacion(invitacion.empresa, "USUARIO")
+      : null;
+  const bloqueadaPorPlan = Boolean(limitePlan && !limitePlan.permitido);
+
+  if (invalida || bloqueadaPorPlan) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-white p-8 rounded-2xl shadow-xl border border-slate-100 text-center space-y-4">
@@ -28,7 +35,9 @@ export default async function InvitacionPage({
           </div>
           <h1 className="text-xl font-black text-slate-900">Invitación no disponible</h1>
           <p className="text-sm text-slate-500">
-            {expirada
+            {bloqueadaPorPlan
+              ? "Esta empresa se encuentra en Plan Free (máximo 1 usuario). El administrador debe activar Plan Premium para invitar colaboradores."
+              : expirada
               ? "Este enlace de invitación ha expirado."
               : "Este enlace ya fue utilizado o fue cancelado por el administrador."}
           </p>
@@ -42,6 +51,8 @@ export default async function InvitacionPage({
       </div>
     );
   }
+
+  if (!invitacion) return null;
 
   const roleInfo = getRoleInfo(invitacion.rol);
 

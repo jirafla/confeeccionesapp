@@ -40,11 +40,13 @@ export default function AppShell({
   empresaNombre,
   userRolLabel,
   canViewFinanzas = false,
+  esPlanPremium = false,
 }: {
   children: React.ReactNode;
   empresaNombre?: string;
   userRolLabel?: string;
   canViewFinanzas?: boolean;
+  esPlanPremium?: boolean;
 }) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -71,23 +73,47 @@ export default function AppShell({
     window.dispatchEvent(new Event(SIDEBAR_EVENT));
   };
 
-  const links = [
+  const links: {
+    href: string;
+    label: string;
+    icon: typeof LayoutDashboard;
+    proLocked?: boolean;
+  }[] = [
     { href: "/", label: "Panel", icon: LayoutDashboard },
     { href: "/ordenes", label: "Órdenes", icon: PackageSearch },
     { href: "/referencias", label: "Referencias", icon: Shirt },
     { href: "/talleres", label: "Talleres", icon: Factory },
     { href: "/clientes", label: "Clientes", icon: Users },
-    ...(canViewFinanzas ? [{ href: "/finanzas", label: "Finanzas", icon: Wallet }] : []),
+    ...(canViewFinanzas
+      ? [
+          {
+            href: "/finanzas",
+            label: "Finanzas",
+            icon: Wallet,
+            proLocked: !esPlanPremium,
+          },
+        ]
+      : []),
     { href: "/configuracion", label: "Configuración", icon: Settings },
   ];
 
   // Opción A en móvil: 4 accesos directos operativos/financieros + botón "Más"
-  const mobilePrimaryLinks = canViewFinanzas
+  const mobilePrimaryLinks: {
+    href: string;
+    label: string;
+    icon: typeof LayoutDashboard;
+    proLocked?: boolean;
+  }[] = canViewFinanzas
     ? [
         { href: "/", label: "Panel", icon: LayoutDashboard },
         { href: "/ordenes", label: "Órdenes", icon: PackageSearch },
         { href: "/talleres", label: "Talleres", icon: Factory },
-        { href: "/finanzas", label: "Finanzas", icon: Wallet },
+        {
+          href: "/finanzas",
+          label: "Finanzas",
+          icon: Wallet,
+          proLocked: !esPlanPremium,
+        },
       ]
     : [
         { href: "/", label: "Panel", icon: LayoutDashboard },
@@ -113,7 +139,7 @@ export default function AppShell({
         {
           href: "/configuracion",
           label: "Configuración",
-          desc: "Empresa, equipo y cuenta",
+          desc: "Empresa, equipo, plan y cuenta",
           icon: Settings,
         },
       ]
@@ -127,7 +153,7 @@ export default function AppShell({
         {
           href: "/configuracion",
           label: "Configuración",
-          desc: "Empresa y seguridad",
+          desc: "Empresa, plan y seguridad",
           icon: Settings,
         },
       ];
@@ -204,15 +230,26 @@ export default function AppShell({
                 href={link.href}
                 title={isCollapsed ? link.label : undefined}
                 className={`flex items-center ${
-                  isCollapsed ? "justify-center p-2.5 rounded-xl" : "gap-3 px-3.5 py-2.5 rounded-xl"
+                  isCollapsed ? "justify-center p-2.5 rounded-xl" : "justify-between gap-2 px-3.5 py-2.5 rounded-xl"
                 } transition-all duration-150 ${
                   isActive
                     ? "bg-blue-50/90 text-blue-600 font-semibold"
                     : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium"
                 }`}
               >
-                <Icon className={`w-[18px] h-[18px] shrink-0 ${isActive ? "text-blue-600" : "text-slate-400"}`} />
-                {!isCollapsed && <span className="truncate text-sm">{link.label}</span>}
+                <div className="flex items-center gap-3 min-w-0">
+                  <Icon
+                    className={`w-[18px] h-[18px] shrink-0 ${
+                      isActive ? "text-blue-600" : "text-slate-400"
+                    }`}
+                  />
+                  {!isCollapsed && <span className="truncate text-sm">{link.label}</span>}
+                </div>
+                {!isCollapsed && link.proLocked && (
+                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-amber-100 text-amber-800 shrink-0">
+                    PRO
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -290,11 +327,14 @@ export default function AppShell({
                 className="flex flex-col items-center justify-center h-full gap-0.5 transition-all active:scale-95 min-w-0"
               >
                 <div
-                  className={`px-3.5 py-1 rounded-full transition-colors ${
+                  className={`relative px-3.5 py-1 rounded-full transition-colors ${
                     isActive ? "bg-blue-50 text-blue-600" : "text-slate-400"
                   }`}
                 >
                   <Icon className={`w-5 h-5 ${isActive ? "stroke-[2.4px]" : "stroke-2"}`} />
+                  {link.proLocked && (
+                    <span className="absolute -top-0.5 right-1.5 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white" />
+                  )}
                 </div>
                 <span
                   className={`text-[11px] leading-none tracking-tight truncate max-w-full px-0.5 ${

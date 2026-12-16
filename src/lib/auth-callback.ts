@@ -3,6 +3,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getRequestOrigin } from "@/lib/site-url";
+import { isSuperAdminEmail } from "@/lib/superadmin-email";
 
 type CookieEntry = {
   name: string;
@@ -23,6 +24,8 @@ async function syncUsuarioEnPrisma(user: {
   user_metadata?: Record<string, unknown>;
 }) {
   try {
+    if (isSuperAdminEmail(user.email)) return;
+
     const existingById = await prisma.usuario.findUnique({ where: { id: user.id } });
     if (existingById) return;
 
@@ -150,9 +153,14 @@ export async function handleAuthCallback(request: NextRequest): Promise<NextResp
     await syncUsuarioEnPrisma(verifiedUser);
   }
 
-  const redirectUrl = new URL(safeNext, origin);
+  const destino =
+    verifiedUser && isSuperAdminEmail(verifiedUser.email) && safeNext === "/"
+      ? "/backoffice"
+      : safeNext;
+
+  const redirectUrl = new URL(destino, origin);
   if (
-    safeNext === "/" &&
+    destino === "/" &&
     (type === "signup" || type === "email" || Boolean(code)) &&
     !redirectUrl.searchParams.has("verified")
   ) {

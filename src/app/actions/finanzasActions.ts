@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAuth } from "@/lib/auth";
 import { canDelete, canViewCosts } from "@/lib/permissions";
+import { verificarAccesoFinanzas } from "@/lib/plan-guard";
 import { prisma } from "@/lib/prisma";
 import { parseCostosMateriales } from "@/lib/ordenes";
 import {
@@ -28,6 +29,10 @@ export async function actualizarPrecioVentaOrden(
   const { user, empresa } = await requireAuth();
   if (!canViewCosts(user.rol)) {
     return { error: "No tienes permiso para gestionar precios de venta." };
+  }
+  const accesoPlan = verificarAccesoFinanzas(empresa);
+  if (!accesoPlan.permitido) {
+    return { error: accesoPlan.error };
   }
 
   if (
@@ -72,6 +77,10 @@ export async function registrarCobroCliente(ordenId: string, formData: FormData)
   const { user, empresa } = await requireAuth();
   if (!canViewCosts(user.rol)) {
     return { error: "No tienes permiso para registrar cobros a clientes." };
+  }
+  const accesoPlan = verificarAccesoFinanzas(empresa);
+  if (!accesoPlan.permitido) {
+    return { error: accesoPlan.error };
   }
 
   const monto = parseFloat(formData.get("monto") as string);
@@ -136,6 +145,10 @@ export async function eliminarCobroCliente(cobroId: string) {
   if (!canDelete(user.rol)) {
     return { error: "Solo un Administrador puede eliminar cobros registrados." };
   }
+  const accesoPlan = verificarAccesoFinanzas(empresa);
+  if (!accesoPlan.permitido) {
+    return { error: accesoPlan.error };
+  }
 
   const cobro = await prisma.cobroCliente.findUnique({
     where: { id: cobroId, empresaId: empresa.id },
@@ -156,6 +169,10 @@ export async function crearGastoOperativo(formData: FormData) {
   const { user, empresa } = await requireAuth();
   if (!canViewCosts(user.rol)) {
     return { error: "No tienes permiso para registrar gastos operativos." };
+  }
+  const accesoPlan = verificarAccesoFinanzas(empresa);
+  if (!accesoPlan.permitido) {
+    return { error: accesoPlan.error };
   }
 
   const concepto = ((formData.get("concepto") as string) || "").trim();
@@ -193,6 +210,10 @@ export async function eliminarGastoOperativo(gastoId: string) {
   const { user, empresa } = await requireAuth();
   if (!canDelete(user.rol)) {
     return { error: "Solo un Administrador puede eliminar gastos operativos." };
+  }
+  const accesoPlan = verificarAccesoFinanzas(empresa);
+  if (!accesoPlan.permitido) {
+    return { error: accesoPlan.error };
   }
 
   const gasto = await prisma.gastoOperativo.findUnique({

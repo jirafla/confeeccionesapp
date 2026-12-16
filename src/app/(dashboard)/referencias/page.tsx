@@ -8,6 +8,8 @@ import ReferenciaEditModal from "@/components/ReferenciaEditModal";
 import DeleteConfirmModal from "@/components/DeleteConfirmModal";
 import { downloadUrl } from "@/lib/ordenes";
 import { canDelete } from "@/lib/permissions";
+import { PLAN_FREE_LIMITS, getPlanEfectivo } from "@/lib/planes";
+import QuotaStripFree from "@/components/QuotaStripFree";
 
 export default async function Referencias({
   searchParams,
@@ -15,25 +17,33 @@ export default async function Referencias({
   searchParams: Promise<{ q?: string }>;
 }) {
   const { user, empresa } = await requireAuth();
+  const planInfo = getPlanEfectivo(empresa);
   const permiteEliminar = canDelete(user.rol);
   const query = await searchParams;
   const q = query.q || "";
 
-  const referencias = await prisma.referencia.findMany({
-    where: {
-      empresaId: empresa.id,
-      ...(q ? {
-        OR: [
-          { codigo: { contains: q, mode: 'insensitive' } },
-          { nombrePrenda: { contains: q, mode: 'insensitive' } }
-        ]
-      } : {})
-    },
-    include: {
-      _count: { select: { ordenes: true } }
-    },
-    orderBy: { createdAt: 'desc' }
-  });
+  const [referencias, totalReferenciasEmpresa] = await Promise.all([
+    prisma.referencia.findMany({
+      where: {
+        empresaId: empresa.id,
+        ...(q ? {
+          OR: [
+            { codigo: { contains: q, mode: 'insensitive' } },
+            { nombrePrenda: { contains: q, mode: 'insensitive' } }
+          ]
+        } : {})
+      },
+      include: {
+        _count: { select: { ordenes: true } }
+      },
+      orderBy: { createdAt: 'desc' }
+    }),
+    planInfo.planEfectivo === "FREE" && q
+      ? prisma.referencia.count({ where: { empresaId: empresa.id } })
+      : Promise.resolve<number | null>(null),
+  ]);
+
+  const totalCuotaReferencias = totalReferenciasEmpresa ?? referencias.length;
 
   return (
     <div className="space-y-5 sm:space-y-6 animate-in fade-in duration-500">
@@ -56,6 +66,14 @@ export default async function Referencias({
       <div className="bg-white p-2.5 rounded-2xl shadow-sm border border-slate-200/70">
         <SearchInput placeholder="Buscar por código o prenda..." />
       </div>
+
+      {planInfo.planEfectivo === "FREE" && (
+        <QuotaStripFree
+          label="Referencias en catálogo"
+          usado={totalCuotaReferencias}
+          limite={PLAN_FREE_LIMITS.referencias}
+        />
+      )}
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
         {referencias.map((ref) => (

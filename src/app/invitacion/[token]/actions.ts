@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { getSiteUrl } from "@/lib/site-url";
 import { translateAuthError } from "@/lib/auth-errors";
+import { verificarLimiteCreacion } from "@/lib/plan-guard";
 
 export async function aceptarInvitacionAction(formData: FormData) {
   try {
@@ -36,6 +37,14 @@ export async function aceptarInvitacionAction(formData: FormData) {
 
     if (invitacion.expiresAt < new Date()) {
       return { error: "Esta invitación ha expirado. Solicita un nuevo enlace al administrador." };
+    }
+
+    const limiteCheck = await verificarLimiteCreacion(invitacion.empresa, "USUARIO");
+    if (!limiteCheck.permitido) {
+      return {
+        error:
+          "Esta empresa está actualmente en Plan Free y no admite colaboradores adicionales hasta activar Plan Premium.",
+      };
     }
 
     const emailNormalizado = invitacion.email.trim().toLowerCase();
