@@ -15,11 +15,20 @@ type Ref = {
   nombrePrenda?: string | null;
   telasDetalles?: string | null;
   insumosDetalles?: string | null;
+  clientePropuestoId?: string | null;
   disenoArchivoUrl: string | null; 
   optitexArchivoUrl: string | null;
 };
 
-export default function ReferenciaEditModal({ referencia, variant = "icon" }: { referencia: Ref; variant?: "icon" | "button" }) {
+export default function ReferenciaEditModal({
+  referencia,
+  variant = "icon",
+  clientes = [],
+}: {
+  referencia: Ref;
+  variant?: "icon" | "button";
+  clientes?: { id: string; nombre: string }[];
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
@@ -152,6 +161,26 @@ export default function ReferenciaEditModal({ referencia, variant = "icon" }: { 
                   />
                 </div>
               </div>
+
+              {clientes.length > 0 && (
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                    Cliente destinatario <span className="text-slate-400 font-normal">(opcional)</span>
+                  </label>
+                  <select
+                    name="clientePropuestoId"
+                    defaultValue={referencia.clientePropuestoId || ""}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 text-sm px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 cursor-pointer"
+                  >
+                    <option value="">Sin cliente específico</option>
+                    {clientes.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               {/* Telas */}
               <div className="border-t border-slate-100 pt-2">

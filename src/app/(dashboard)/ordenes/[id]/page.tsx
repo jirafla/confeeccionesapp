@@ -213,10 +213,9 @@ export default async function OrdenDetail({
             href="/ordenes"
             title="Volver a órdenes"
             aria-label="Volver a órdenes"
-            className="mt-0.5 p-1.5 -ml-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors shrink-0 inline-flex items-center justify-center sm:justify-start gap-1 min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 sm:px-2"
+            className="mt-0.5 p-2 -ml-1.5 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors shrink-0 inline-flex items-center justify-center"
           >
             <ArrowLeft className="w-5 h-5" />
-            <span className="hidden sm:inline text-sm font-medium">Volver</span>
           </Link>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">

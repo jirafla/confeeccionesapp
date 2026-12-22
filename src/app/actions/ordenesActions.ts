@@ -24,6 +24,19 @@ export async function createOrden(formData: FormData) {
     return { error: "Campos obligatorios incompletos." };
   }
 
+  const referencia = await prisma.referencia.findUnique({
+    where: { id: referenciaId, empresaId: empresa.id },
+    select: { id: true, codigo: true, estadoAprobacion: true },
+  });
+  if (!referencia) {
+    return { error: "Referencia no encontrada." };
+  }
+  if (referencia.estadoAprobacion !== "APROBADA") {
+    return {
+      error: `La referencia ${referencia.codigo} no está aprobada por el cliente. Apruébala primero para poder crear una orden.`,
+    };
+  }
+
   // Consecutivo por referencia (5370-1, 5370-2...). Se usa el máximo para no repetir números si se elimina una orden.
   const { _max } = await prisma.ordenProduccion.aggregate({
     where: { referenciaId, empresaId: empresa.id },

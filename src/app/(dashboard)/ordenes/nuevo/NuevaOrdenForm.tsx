@@ -11,13 +11,21 @@ import {
   getInsumoColorKey,
 } from "@/lib/ordenes";
 
+type ClienteOption = { id: string; nombre: string };
+type ReferenciaOption = {
+  id: string;
+  codigo: string;
+  nombrePrenda?: string | null;
+  insumosDetalles?: string | null;
+};
+
 export default function NuevaOrden({
   clientesPromise,
   referenciasPromise,
   initialReferenciaId = "",
 }: {
-  clientesPromise: Promise<any[]>;
-  referenciasPromise: Promise<any[]>;
+  clientesPromise: Promise<ClienteOption[]>;
+  referenciasPromise: Promise<ReferenciaOption[]>;
   initialReferenciaId?: string;
 }) {
   const clientes = use(clientesPromise);
@@ -31,10 +39,38 @@ export default function NuevaOrden({
   const [insumosOverrides, setInsumosOverrides] = useState<Record<string, string>>({});
 
   if (clientes.length === 0 || referencias.length === 0) {
+    const faltaReferencia = clientes.length > 0 && referencias.length === 0;
     return (
-      <div className="max-w-2xl mx-auto space-y-6 text-center py-12">
-        <h2 className="text-xl font-bold">Faltan datos previos</h2>
-        <p className="text-slate-500">Para crear una orden, necesitas tener al menos un Cliente y una Referencia en el sistema.</p>
+      <div className="max-w-2xl mx-auto space-y-4 text-center py-12 bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-10 shadow-xs">
+        <h2 className="text-xl font-bold text-slate-900">Faltan datos previos</h2>
+        <p className="text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
+          {faltaReferencia
+            ? "Para crear una orden necesitas al menos una referencia aprobada por el cliente. Las referencias en revisión o no aprobadas no pueden usarse para órdenes."
+            : "Para crear una orden, necesitas tener al menos un Cliente y una Referencia aprobada por el cliente."}
+        </p>
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-2">
+          {faltaReferencia ? (
+            <Link
+              href="/referencias?tab=por-aprobacion"
+              className="px-5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-sm font-bold transition-colors"
+            >
+              Ver referencias por aprobación
+            </Link>
+          ) : (
+            <Link
+              href="/clientes/nuevo"
+              className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold transition-colors"
+            >
+              Registrar cliente
+            </Link>
+          )}
+          <Link
+            href="/referencias/nuevo?estado=APROBADA"
+            className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition-colors"
+          >
+            Nueva referencia
+          </Link>
+        </div>
       </div>
     );
   }
@@ -76,10 +112,9 @@ export default function NuevaOrden({
           href="/ordenes"
           title="Volver a órdenes"
           aria-label="Volver a órdenes"
-          className="mt-1 p-1.5 -ml-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors shrink-0 inline-flex items-center gap-1"
+          className="mt-0.5 p-2 -ml-1.5 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors shrink-0 inline-flex items-center justify-center"
         >
           <ArrowLeft className="w-5 h-5" />
-          <span className="hidden sm:inline text-sm font-medium">Volver</span>
         </Link>
         <div className="min-w-0">
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Crear Orden</h1>

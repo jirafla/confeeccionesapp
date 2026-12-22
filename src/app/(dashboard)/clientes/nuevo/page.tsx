@@ -15,10 +15,11 @@ export default async function NuevoCliente() {
         <div className="flex items-center gap-3">
           <Link
             href="/clientes"
-            className="p-1.5 -ml-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors inline-flex items-center gap-1"
+            title="Volver a clientes"
+            aria-label="Volver a clientes"
+            className="p-2 -ml-1.5 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors shrink-0 inline-flex items-center justify-center"
           >
             <ArrowLeft className="w-5 h-5" />
-            <span className="hidden sm:inline text-sm font-medium">Volver</span>
           </Link>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
             Registrar Cliente

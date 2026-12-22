@@ -104,26 +104,33 @@ model Cliente {
   empresaId String
   empresa   Empresa  @relation(fields: [empresaId], references: [id], onDelete: Cascade)
   ordenes   OrdenProduccion[]
+  referenciasPropuestas Referencia[] @relation("ReferenciasPropuestas")
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
 model Referencia {
-  id                String   @id @default(cuid())
-  codigo            String   
-  nombrePrenda      String?  // Ej. "Vestido con cuello"
-  telasDetalles     String?  // JSON con lista de telas: [{ nombre: "Tela 1", tipo: "Malla", promedio: 0.57 }]
-  insumosDetalles   String?  // JSON con lista de insumos
-  disenoArchivoUrl  String? 
-  optitexArchivoUrl String? 
-  
-  empresaId         String
-  empresa           Empresa  @relation(fields: [empresaId], references: [id], onDelete: Cascade)
-  ordenes           OrdenProduccion[]
-  
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  id                 String    @id @default(cuid())
+  codigo             String
+  nombrePrenda       String?   // Ej. "Vestido con cuello"
+  telasDetalles      String?   // JSON con lista de telas: [{ nombre: "Tela 1", tipo: "Malla", promedio: 0.57 }]
+  insumosDetalles    String?   // JSON con lista de insumos
+  disenoArchivoUrl   String?
+  optitexArchivoUrl  String?
+
+  estadoAprobacion   String    @default("APROBADA") // POR_APROBACION, APROBADA, NO_APROBADA
+  motivoRechazo      String?
+  fechaDecision      DateTime?
+  clientePropuestoId String?
+  clientePropuesto   Cliente?  @relation("ReferenciasPropuestas", fields: [clientePropuestoId], references: [id], onDelete: SetNull)
+
+  empresaId          String
+  empresa            Empresa   @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  ordenes            OrdenProduccion[]
+
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 }
 
 model OrdenProduccion {
