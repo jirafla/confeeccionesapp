@@ -18,7 +18,7 @@ export default function UpdateEmpresaForm({
     <form
       action={async (formData) => {
         setIsPending(true);
-        const res = await updateEmpresaAction(formData, empresa.id);
+        const res = await updateEmpresaAction(formData);
         setIsPending(false);
         if (res?.error) {
           toast.error(res.error);

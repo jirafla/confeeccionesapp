@@ -8,7 +8,16 @@ import { getSiteUrl } from "@/lib/site-url"
 import { translateAuthError } from "@/lib/auth-errors"
 import { createClient } from "@/utils/supabase/server"
 import { createClient as createSupabaseClient } from "@supabase/supabase-js"
-import { verificarLimiteCreacion } from "@/lib/plan-guard"
+import { verificarEstadoCuentaActivo, verificarLimiteCreacion } from "@/lib/plan-guard"
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 function createStatelessSupabase() {
   return createSupabaseClient(
@@ -24,21 +33,26 @@ function createStatelessSupabase() {
   )
 }
 
-export async function updateEmpresaAction(formData: FormData, empresaId: string) {
-  const { user } = await requireAuth();
+export async function updateEmpresaAction(formData: FormData) {
+  const { user, empresa } = await requireAuth();
+
+  const estadoCheck = verificarEstadoCuentaActivo(empresa);
+  if (!estadoCheck.permitido) {
+    return { error: estadoCheck.error };
+  }
 
   if (!canManageUsers(user.rol)) {
     return { error: "No tienes permiso para editar la empresa." }
   }
 
-  const nombre = formData.get("nombre") as string;
-  const nit = formData.get("nit") as string;
+  const nombre = ((formData.get("nombre") as string) || "").trim();
+  const nit = ((formData.get("nit") as string) || "").trim() || null;
 
   if (!nombre) return { error: "El nombre es requerido." }
 
   try {
     await prisma.empresa.update({
-      where: { id: empresaId },
+      where: { id: empresa.id },
       data: { nombre, nit }
     });
     
@@ -113,6 +127,9 @@ export async function crearInvitacionAction(formData: FormData) {
   if (resendKey) {
     try {
       const roleInfo = getRoleInfo(rol);
+      const safeNombre = escapeHtml(nombre);
+      const safeEmpresaNombre = escapeHtml(empresa.nombre);
+      const safeRoleLabel = escapeHtml(roleInfo.label);
       const fromEmail = process.env.RESEND_FROM_EMAIL || "Confección <onboarding@resend.dev>";
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
@@ -144,9 +161,9 @@ export async function crearInvitacionAction(formData: FormData) {
                         </tr>
                         <tr>
                           <td style="padding:28px;">
-                            <h2 style="color:#0f172a;margin:0 0 12px;font-size:20px;">Hola${nombre ? ` ${nombre}` : ""},</h2>
+                            <h2 style="color:#0f172a;margin:0 0 12px;font-size:20px;">Hola${safeNombre ? ` ${safeNombre}` : ""},</h2>
                             <p style="color:#475569;line-height:1.6;margin:0 0 24px;font-size:15px;">
-                              Has sido invitado(a) a colaborar en <strong>${empresa.nombre}</strong> con el rol de <strong>${roleInfo.label}</strong>.
+                              Has sido invitado(a) a colaborar en <strong>${safeEmpresaNombre}</strong> con el rol de <strong>${safeRoleLabel}</strong>.
                             </p>
                             <div style="margin:0 0 24px;">
                               <a href="${inviteUrl}" style="background-color:#2563eb;color:#ffffff;padding:13px 24px;border-radius:12px;text-decoration:none;font-weight:700;font-size:14px;display:inline-block;">
@@ -184,6 +201,10 @@ export async function crearInvitacionAction(formData: FormData) {
 
 export async function revocarInvitacionAction(invitacionId: string) {
   const { user, empresa } = await requireAuth();
+  const estadoCheck = verificarEstadoCuentaActivo(empresa);
+  if (!estadoCheck.permitido) {
+    return { error: estadoCheck.error };
+  }
   if (!canManageUsers(user.rol)) {
     return { error: "No autorizado." };
   }
@@ -199,6 +220,10 @@ export async function revocarInvitacionAction(invitacionId: string) {
 
 export async function cambiarRolUsuarioAction(usuarioId: string, nuevoRol: string) {
   const { user, empresa } = await requireAuth();
+  const estadoCheck = verificarEstadoCuentaActivo(empresa);
+  if (!estadoCheck.permitido) {
+    return { error: estadoCheck.error };
+  }
   if (!canManageUsers(user.rol)) {
     return { error: "Solo un Administrador puede cambiar roles." };
   }
@@ -222,6 +247,10 @@ export async function cambiarRolUsuarioAction(usuarioId: string, nuevoRol: strin
 
 export async function eliminarUsuarioEquipoAction(usuarioId: string) {
   const { user, empresa } = await requireAuth();
+  const estadoCheck = verificarEstadoCuentaActivo(empresa);
+  if (!estadoCheck.permitido) {
+    return { error: estadoCheck.error };
+  }
   if (!canManageUsers(user.rol)) {
     return { error: "Solo un Administrador puede eliminar usuarios." };
   }
@@ -241,6 +270,10 @@ export async function eliminarUsuarioEquipoAction(usuarioId: string) {
 export async function enviarResetPasswordUsuarioAction(usuarioId: string) {
   try {
     const { user, empresa } = await requireAuth();
+    const estadoCheck = verificarEstadoCuentaActivo(empresa);
+    if (!estadoCheck.permitido) {
+      return { error: estadoCheck.error };
+    }
     if (!canManageUsers(user.rol)) {
       return { error: "Solo un Administrador puede restablecer contraseñas de usuarios." };
     }
@@ -274,7 +307,11 @@ export async function enviarResetPasswordUsuarioAction(usuarioId: string) {
 
 export async function cambiarMiPasswordAction(formData: FormData) {
   try {
-    const { user } = await requireAuth();
+    const { user, empresa } = await requireAuth();
+    const estadoCheck = verificarEstadoCuentaActivo(empresa);
+    if (!estadoCheck.permitido) {
+      return { error: estadoCheck.error };
+    }
 
     const currentPassword = (formData.get("currentPassword") as string) || "";
     const newPassword = (formData.get("newPassword") as string) || "";

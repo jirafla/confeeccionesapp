@@ -1,14 +1,20 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { getSuperAdminEmails, isSuperAdminEmail } from "./superadmin-email";
 
 export { getSuperAdminEmails, isSuperAdminEmail };
 
-export async function requireSuperAdmin() {
+const getSupabaseUser = cache(async () => {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  return user;
+});
+
+export async function requireSuperAdmin() {
+  const user = await getSupabaseUser();
 
   if (!user) {
     redirect("/login");
@@ -27,10 +33,7 @@ export async function requireSuperAdmin() {
 }
 
 export async function assertSuperAdmin() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSupabaseUser();
 
   if (!user) {
     return {

@@ -1,3 +1,5 @@
+import { getRangoMesActualColombia } from "./dates";
+
 export const PLAN_FREE_LIMITS = {
   ordenesPorMes: 1,
   referencias: 5,
@@ -128,8 +130,7 @@ export function getPlanEfectivo(
 }
 
 export function getRangoMesActual(ahora: Date = new Date()) {
-  const inicioMes = new Date(ahora.getFullYear(), ahora.getMonth(), 1, 0, 0, 0, 0);
-  const finMes = new Date(ahora.getFullYear(), ahora.getMonth() + 1, 1, 0, 0, 0, 0);
+  const { inicioMes, finMes } = getRangoMesActualColombia(ahora);
   return { inicioMes, finMes };
 }
 

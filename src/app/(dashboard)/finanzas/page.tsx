@@ -12,6 +12,11 @@ import {
 } from "@/lib/ordenes";
 import { calcularPagoLote } from "@/lib/talleres";
 import { calcularCobroOrden, CATEGORIAS_GASTO } from "@/lib/finanzas";
+import {
+  bucketKeyColombia,
+  getFechaPartsColombia,
+  getRangoMesColombia,
+} from "@/lib/dates";
 import FiltroPeriodoDashboard from "@/components/FiltroPeriodoDashboard";
 import ExportarFinanzasExcelButton from "@/components/ExportarFinanzasExcelButton";
 import FinanzasClient, {
@@ -51,14 +56,15 @@ const MESES_CORTOS = [
   "Dic",
 ];
 
-function bucketKey(d: Date) {
-  return `${d.getFullYear()}-${d.getMonth() + 1}`;
-}
+const bucketKey = bucketKeyColombia;
 
 export default async function FinanzasPage(props: {
   searchParams: Promise<{ mes?: string; anio?: string; tab?: string }>;
 }) {
-  const { user, empresa } = await requireAuth();
+  const [{ user, empresa }, searchParams] = await Promise.all([
+    requireAuth(),
+    props.searchParams,
+  ]);
   if (!canViewCosts(user.rol)) {
     redirect("/");
   }
@@ -76,10 +82,8 @@ export default async function FinanzasPage(props: {
 
   const permiteEliminar = canDelete(user.rol);
 
-  const searchParams = await props.searchParams;
   const ahora = new Date();
-  const mesActual = ahora.getMonth() + 1;
-  const anioActual = ahora.getFullYear();
+  const { year: anioActual, month: mesActual } = getFechaPartsColombia(ahora);
 
   const mesParsed = parseInt(searchParams.mes || "");
   const anioParsed = parseInt(searchParams.anio || "");
@@ -89,30 +93,58 @@ export default async function FinanzasPage(props: {
   const anioSeleccionado =
     anioParsed >= 2000 && anioParsed <= 2100 ? anioParsed : anioActual;
 
-  const inicioMes = new Date(anioSeleccionado, mesSeleccionado - 1, 1, 0, 0, 0, 0);
-  const finMes = new Date(anioSeleccionado, mesSeleccionado, 1, 0, 0, 0, 0);
+  const { inicioMes, finMes } = getRangoMesColombia(anioSeleccionado, mesSeleccionado);
   const inicio6Meses = new Date(
-    anioSeleccionado,
-    mesSeleccionado - 6,
-    1,
-    0,
-    0,
-    0,
-    0
+    Date.UTC(anioSeleccionado, mesSeleccionado - 6, 1, 5, 0, 0, 0)
   );
   const nombrePeriodo = `${NOMBRES_MESES[mesSeleccionado - 1]} ${anioSeleccionado}`;
 
   const [ordenes, gastos6Meses, cobros6Meses, abonos6Meses] = await Promise.all([
     prisma.ordenProduccion.findMany({
       where: { empresaId: empresa.id },
-      include: {
-        cliente: true,
-        referencia: true,
-        cobros: { orderBy: { fecha: "desc" } },
+      select: {
+        id: true,
+        consecutivo: true,
+        estado: true,
+        cantidadTotal: true,
+        precioCorte: true,
+        precioVentaUnitario: true,
+        costosMateriales: true,
+        clienteId: true,
+        createdAt: true,
+        updatedAt: true,
+        fechaEntregado: true,
+        cliente: { select: { nombre: true } },
+        referencia: {
+          select: {
+            codigo: true,
+            nombrePrenda: true,
+            telasDetalles: true,
+            insumosDetalles: true,
+          },
+        },
+        cobros: {
+          select: { id: true, monto: true, fecha: true, metodo: true, nota: true },
+          orderBy: { fecha: "desc" },
+        },
         asignaciones: {
-          include: {
-            taller: true,
-            abonos: { orderBy: { fecha: "desc" } },
+          select: {
+            id: true,
+            tallerId: true,
+            cantidadAsignada: true,
+            cantidadBuena: true,
+            precioUnitario: true,
+            mermas: true,
+            descuentoReproceso: true,
+            fechaEnvio: true,
+            estadoLote: true,
+            estadoPago: true,
+            esReproceso: true,
+            taller: { select: { nombre: true } },
+            abonos: {
+              select: { id: true, monto: true, fecha: true, nota: true },
+              orderBy: { fecha: "desc" },
+            },
           },
           orderBy: { fechaEnvio: "desc" },
         },
@@ -123,6 +155,14 @@ export default async function FinanzasPage(props: {
       where: {
         empresaId: empresa.id,
         fecha: { gte: inicio6Meses, lt: finMes },
+      },
+      select: {
+        id: true,
+        concepto: true,
+        categoria: true,
+        monto: true,
+        fecha: true,
+        nota: true,
       },
       orderBy: [{ fecha: "desc" }, { createdAt: "desc" }],
     }),
@@ -149,12 +189,9 @@ export default async function FinanzasPage(props: {
   >();
   for (let offset = 5; offset >= 0; offset--) {
     const fechaMes = new Date(
-      anioSeleccionado,
-      mesSeleccionado - 1 - offset,
-      1
+      Date.UTC(anioSeleccionado, mesSeleccionado - 1 - offset, 1, 12, 0, 0)
     );
-    const y = fechaMes.getFullYear();
-    const m = fechaMes.getMonth() + 1;
+    const { year: y, month: m } = getFechaPartsColombia(fechaMes);
     const label =
       y === anioSeleccionado
         ? MESES_CORTOS[m - 1]

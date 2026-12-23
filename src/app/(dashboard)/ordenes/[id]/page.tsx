@@ -58,35 +58,29 @@ export default async function OrdenDetail({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { user, empresa } = await requireAuth();
+  const [{ user, empresa }, { id }] = await Promise.all([requireAuth(), params]);
   const planInfo = getPlanEfectivo(empresa);
   const esPlanPremium = planInfo.planEfectivo === "PREMIUM";
   const mostrarPrecios = canViewCosts(user.rol);
   const permiteEliminar = canDelete(user.rol);
-  const { id } = await params;
 
-  const orden = await prisma.ordenProduccion.findUnique({
-    where: { id, empresaId: empresa.id },
-    include: {
-      cliente: true,
-      referencia: true,
-      entregas: { orderBy: { fecha: "desc" } },
-      cobros: { orderBy: { fecha: "desc" } },
-      asignaciones: {
-        include: {
-          taller: true,
-          abonos: { orderBy: { fecha: "desc" } },
+  const [orden, talleres, lotesActivosEmpresa] = await Promise.all([
+    prisma.ordenProduccion.findUnique({
+      where: { id, empresaId: empresa.id },
+      include: {
+        cliente: true,
+        referencia: true,
+        entregas: { orderBy: { fecha: "desc" } },
+        cobros: { orderBy: { fecha: "desc" } },
+        asignaciones: {
+          include: {
+            taller: true,
+            abonos: { orderBy: { fecha: "desc" } },
+          },
+          orderBy: { createdAt: "desc" },
         },
-        orderBy: { createdAt: "desc" },
       },
-    },
-  });
-
-  if (!orden) {
-    return <div className="p-8 text-center text-slate-500">Orden no encontrada.</div>;
-  }
-
-  const [talleres, lotesActivosEmpresa, clientes, ordenConCostosPrevios] = await Promise.all([
+    }),
     prisma.taller.findMany({
       where: { empresaId: empresa.id },
       orderBy: [{ destacado: "desc" }, { nombre: "asc" }],
@@ -99,6 +93,13 @@ export default async function OrdenDetail({
       },
       select: { tallerId: true, cantidadAsignada: true },
     }),
+  ]);
+
+  if (!orden) {
+    return <div className="p-8 text-center text-slate-500">Orden no encontrada.</div>;
+  }
+
+  const [clientes, ordenConCostosPrevios] = await Promise.all([
     orden.estado === "CORTE" && orden.asignaciones.length === 0
       ? prisma.cliente.findMany({
           where: { empresaId: empresa.id },

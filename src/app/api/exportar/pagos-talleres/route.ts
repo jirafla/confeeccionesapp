@@ -4,9 +4,12 @@ import { prisma } from "@/lib/prisma";
 import { canViewCosts } from "@/lib/permissions";
 import { nombreOrden } from "@/lib/ordenes";
 import { calcularPagoLote } from "@/lib/talleres";
+import {
+  formatFechaIsoColombia,
+  getRangoMesColombia,
+} from "@/lib/dates";
 
-const fmtFechaIsoDate = (d: Date | null | undefined) =>
-  d ? d.toISOString().split("T")[0] : "";
+const fmtFechaIsoDate = formatFechaIsoColombia;
 
 export async function GET(req: NextRequest) {
   try {
@@ -24,12 +27,19 @@ export async function GET(req: NextRequest) {
       select: {
         empresaId: true,
         rol: true,
-        empresa: { select: { nombre: true } },
+        empresa: { select: { nombre: true, estadoCuenta: true } },
       },
     });
 
     if (!dbUser) {
       return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+    }
+
+    if (dbUser.empresa.estadoCuenta === "SUSPENDIDA") {
+      return NextResponse.json(
+        { error: "Tu cuenta se encuentra suspendida temporalmente." },
+        { status: 403 }
+      );
     }
 
     if (!canViewCosts(dbUser.rol)) {
@@ -47,10 +57,10 @@ export async function GET(req: NextRequest) {
       mesParam >= 1 && mesParam <= 12 && anioParam >= 2000 && anioParam <= 2100;
 
     const rangoFecha = filtrarPeriodo
-      ? {
-          gte: new Date(anioParam, mesParam - 1, 1, 0, 0, 0, 0),
-          lt: new Date(anioParam, mesParam, 1, 0, 0, 0, 0),
-        }
+      ? (() => {
+          const { inicioMes, finMes } = getRangoMesColombia(anioParam, mesParam);
+          return { gte: inicioMes, lt: finMes };
+        })()
       : undefined;
 
     const asignaciones = await prisma.asignacion.findMany({
@@ -59,13 +69,27 @@ export async function GET(req: NextRequest) {
         ...(tallerId ? { tallerId } : {}),
         ...(rangoFecha ? { fechaEnvio: rangoFecha } : {}),
       },
-      include: {
-        taller: true,
-        abonos: { orderBy: { fecha: "desc" } },
+      select: {
+        id: true,
+        tallerId: true,
+        cantidadAsignada: true,
+        precioUnitario: true,
+        mermas: true,
+        descuentoReproceso: true,
+        estadoLote: true,
+        estadoPago: true,
+        fechaEnvio: true,
+        fechaEntregaEsperada: true,
+        taller: { select: { nombre: true, telefono: true } },
+        abonos: {
+          select: { fecha: true, monto: true, nota: true },
+          orderBy: { fecha: "desc" },
+        },
         orden: {
-          include: {
-            referencia: true,
-            cliente: true,
+          select: {
+            consecutivo: true,
+            referencia: { select: { codigo: true, nombrePrenda: true } },
+            cliente: { select: { nombre: true } },
           },
         },
       },

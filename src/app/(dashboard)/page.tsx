@@ -23,9 +23,21 @@ import LotesPorEntregarPanel, { LotePendienteDashboard } from "@/components/Lote
 import { requireAuth } from "@/lib/auth";
 import { nombreOrden } from "@/lib/ordenes";
 import { getPlanEfectivo, getSoporteWhatsAppUrl } from "@/lib/planes";
+import {
+  APP_TIMEZONE,
+  getFechaPartsColombia,
+  getFinDiaColombia,
+  getRangoMesColombia,
+} from "@/lib/dates";
 import { Prisma } from "@prisma/client";
 
-const fmtFecha = (d: Date) => d.toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" });
+const fmtFecha = (d: Date) =>
+  d.toLocaleDateString("es-CO", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: APP_TIMEZONE,
+  });
 
 const NOMBRES_MESES = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -35,14 +47,16 @@ const NOMBRES_MESES = [
 export default async function Home(props: {
   searchParams: Promise<{ q?: string; p?: string; mes?: string; anio?: string }>;
 }) {
-  const searchParams = await props.searchParams;
-  const page = parseInt(searchParams.p || "1") || 1;
-  const query = searchParams.q || "";
+  const [{ empresa }, searchParams] = await Promise.all([
+    requireAuth(),
+    props.searchParams,
+  ]);
+  const page = Math.max(1, parseInt(searchParams.p || "1") || 1);
+  const query = (searchParams.q || "").trim();
   const TAKE = 15;
 
   const ahora = new Date();
-  const mesActual = ahora.getMonth() + 1;
-  const anioActual = ahora.getFullYear();
+  const { year: anioActual, month: mesActual } = getFechaPartsColombia(ahora);
 
   const mesParsed = parseInt(searchParams.mes || "");
   const anioParsed = parseInt(searchParams.anio || "");
@@ -50,11 +64,9 @@ export default async function Home(props: {
   const mesSeleccionado = mesParsed >= 1 && mesParsed <= 12 ? mesParsed : mesActual;
   const anioSeleccionado = anioParsed >= 2000 && anioParsed <= 2100 ? anioParsed : anioActual;
 
-  const inicioMes = new Date(anioSeleccionado, mesSeleccionado - 1, 1, 0, 0, 0, 0);
-  const finMes = new Date(anioSeleccionado, mesSeleccionado, 1, 0, 0, 0, 0);
+  const { inicioMes, finMes } = getRangoMesColombia(anioSeleccionado, mesSeleccionado);
   const nombrePeriodo = `${NOMBRES_MESES[mesSeleccionado - 1]} ${anioSeleccionado}`;
 
-  const { empresa } = await requireAuth();
   const planInfo = getPlanEfectivo(empresa);
   const mostrarBannerPlan =
     planInfo.planEfectivo === "FREE" ||
@@ -73,42 +85,107 @@ export default async function Home(props: {
       })
     : "";
 
-  // 1. Talleres con sus asignaciones (Estado activo en tiempo real)
-  const talleres = await prisma.taller.findMany({
-    where: { empresaId: empresa.id },
-    include: {
-      asignaciones: {
-        include: { orden: true }
+  const historialWhere: Prisma.OrdenProduccionWhereInput = {
+    empresaId: empresa.id,
+    estado: "ENTREGADO",
+    AND: [
+      {
+        OR: [
+          { fechaEntregado: { gte: inicioMes, lt: finMes } },
+          { fechaEntregado: null, updatedAt: { gte: inicioMes, lt: finMes } }
+        ]
+      },
+      ...(query ? [{
+        OR: [
+          { referencia: { nombrePrenda: { contains: query, mode: 'insensitive' as const } } },
+          { referencia: { codigo: { contains: query, mode: 'insensitive' as const } } },
+          { cliente: { nombre: { contains: query, mode: 'insensitive' as const } } },
+          { asignaciones: { some: { taller: { nombre: { contains: query, mode: 'insensitive' as const } } } } }
+        ]
+      }] : [])
+    ]
+  };
+
+  const [totalTalleres, ordenes, totalHistorial, ordenesEntregadas] = await Promise.all([
+    prisma.taller.count({ where: { empresaId: empresa.id } }),
+    prisma.ordenProduccion.findMany({
+      where: {
+        empresaId: empresa.id,
+        OR: [
+          { estado: { in: ["CORTE", "CONFECCION"] } },
+          { createdAt: { gte: inicioMes, lt: finMes } },
+          { estado: "ENTREGADO", fechaEntregado: { gte: inicioMes, lt: finMes } },
+          {
+            estado: "ENTREGADO",
+            fechaEntregado: null,
+            updatedAt: { gte: inicioMes, lt: finMes },
+          },
+        ],
+      },
+      select: {
+        id: true,
+        consecutivo: true,
+        estado: true,
+        cantidadTotal: true,
+        createdAt: true,
+        updatedAt: true,
+        fechaEntregado: true,
+        cliente: { select: { nombre: true } },
+        referencia: { select: { codigo: true, nombrePrenda: true } },
+        asignaciones: {
+          select: {
+            id: true,
+            tallerId: true,
+            cantidadAsignada: true,
+            cantidadBuena: true,
+            coloresAsignados: true,
+            estadoLote: true,
+            fechaEnvio: true,
+            fechaEntregaEsperada: true,
+            esReproceso: true,
+            taller: { select: { nombre: true, telefono: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.ordenProduccion.count({ where: historialWhere }),
+    prisma.ordenProduccion.findMany({
+      where: historialWhere,
+      select: {
+        id: true,
+        consecutivo: true,
+        cantidadTotal: true,
+        fechaEntregado: true,
+        updatedAt: true,
+        cliente: { select: { nombre: true } },
+        referencia: { select: { id: true, codigo: true } },
+        asignaciones: {
+          select: {
+            cantidadBuena: true,
+            taller: { select: { nombre: true } },
+          },
+        },
+      },
+      orderBy: { fechaEntregado: "desc" },
+      take: TAKE,
+      skip: (page - 1) * TAKE,
+    }),
+  ]);
+
+  const talleresActivosIds = new Set<string>();
+  let totalLotesEnConfeccion = 0;
+  for (const o of ordenes) {
+    if (o.estado === "ENTREGADO") continue;
+    for (const a of o.asignaciones) {
+      if (a.estadoLote === "ASIGNADO") {
+        talleresActivosIds.add(a.tallerId);
+        totalLotesEnConfeccion += 1;
       }
-    },
-    orderBy: { nombre: 'asc' }
-  });
-
-  const totalTalleres = talleres.length;
-  // Talleres que tienen al menos un lote activo en confección
-  const talleresConOrdenes = talleres.filter(t => 
-    t.asignaciones.some(a => a.estadoLote === "ASIGNADO" && a.orden.estado !== "ENTREGADO")
-  ).length;
-  const talleresSinOrdenes = totalTalleres - talleresConOrdenes;
-
-  // Total lotes actualmente en talleres
-  const totalLotesEnConfeccion = talleres.reduce(
-    (acc, t) => acc + t.asignaciones.filter(a => a.estadoLote === "ASIGNADO" && a.orden.estado !== "ENTREGADO").length, 
-    0
-  );
-
-  // 2. Órdenes de producción
-  const ordenes = await prisma.ordenProduccion.findMany({
-    where: { empresaId: empresa.id },
-    include: {
-      cliente: true,
-      referencia: true,
-      asignaciones: {
-        include: { taller: true }
-      }
-    },
-    orderBy: { createdAt: 'desc' }
-  });
+    }
+  }
+  const talleresConOrdenes = talleresActivosIds.size;
+  const talleresSinOrdenes = Math.max(0, totalTalleres - talleresConOrdenes);
 
   // Trabajo activo (en curso)
   const ordenesCorteList = ordenes.filter(o => o.estado === "CORTE");
@@ -148,8 +225,7 @@ export default async function Home(props: {
       return ta - tb;
     });
 
-  const finDeHoy = new Date();
-  finDeHoy.setHours(23, 59, 59, 999);
+  const finDeHoy = getFinDiaColombia(ahora);
   const lotesUrgentesCount = lotesPendientesDashboard.filter(
     (l) => l.fechaEntregaEsperada && new Date(l.fechaEntregaEsperada) <= finDeHoy
   ).length;
@@ -180,44 +256,7 @@ export default async function Home(props: {
   const prendasBuenasMes = ordenesDelPeriodo.reduce((acc, o) => 
     acc + o.asignaciones.reduce((sum, a) => sum + (a.cantidadBuena || 0), 0), 0);
 
-  // 3. Órdenes entregadas al cliente para el historial (Paginadas y Filtradas por Mes/Año y búsqueda)
-  const historialWhere: Prisma.OrdenProduccionWhereInput = {
-    empresaId: empresa.id,
-    estado: "ENTREGADO",
-    AND: [
-      {
-        OR: [
-          { fechaEntregado: { gte: inicioMes, lt: finMes } },
-          { fechaEntregado: null, updatedAt: { gte: inicioMes, lt: finMes } }
-        ]
-      },
-      ...(query ? [{
-        OR: [
-          { referencia: { nombrePrenda: { contains: query, mode: 'insensitive' as const } } },
-          { referencia: { codigo: { contains: query, mode: 'insensitive' as const } } },
-          { cliente: { nombre: { contains: query, mode: 'insensitive' as const } } },
-          { asignaciones: { some: { taller: { nombre: { contains: query, mode: 'insensitive' as const } } } } }
-        ]
-      }] : [])
-    ]
-  };
-
-  const totalHistorial = await prisma.ordenProduccion.count({ where: historialWhere });
   const totalPages = Math.ceil(totalHistorial / TAKE);
-  
-  const ordenesEntregadas = await prisma.ordenProduccion.findMany({
-    where: historialWhere,
-    include: {
-      cliente: true,
-      referencia: true,
-      asignaciones: {
-        include: { taller: true }
-      }
-    },
-    orderBy: { fechaEntregado: 'desc' },
-    take: TAKE,
-    skip: (page - 1) * TAKE
-  });
 
   // Data for charts (Corte activo, Confección activa y Entregadas en el mes seleccionado)
   const ordenesPorEstado = [

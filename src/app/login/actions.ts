@@ -87,24 +87,10 @@ export async function login(formData: FormData) {
               data: { id: data.user.id },
             })
           } else {
-            const metaEmpresaId =
-              typeof data.user.user_metadata?.empresaId === 'string'
-                ? data.user.user_metadata.empresaId.trim()
-                : ''
-            const empresa = metaEmpresaId
-              ? (await prisma.empresa.findUnique({ where: { id: metaEmpresaId } })) ||
-                (await prisma.empresa.findFirst())
-              : await prisma.empresa.findFirst()
-
-            if (empresa) {
-              await prisma.usuario.create({
-                data: {
-                  id: data.user.id,
-                  email: userEmail,
-                  empresaId: empresa.id,
-                  rol: metaEmpresaId ? 'OPERADOR' : 'ADMIN',
-                },
-              })
+            await supabase.auth.signOut()
+            return {
+              error:
+                'Tu cuenta no está activa o fue removida del equipo. Contacta al administrador.',
             }
           }
         }

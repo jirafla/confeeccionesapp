@@ -16,9 +16,13 @@ import {
   getCategoriaGastoInfo,
   getMetodoPagoLabel,
 } from "@/lib/finanzas";
+import {
+  formatFechaIsoColombia,
+  getFechaPartsColombia,
+  getRangoMesColombia,
+} from "@/lib/dates";
 
-const fmtFechaIsoDate = (d: Date | null | undefined) =>
-  d ? d.toISOString().split("T")[0] : "";
+const fmtFechaIsoDate = formatFechaIsoColombia;
 
 export async function GET(req: NextRequest) {
   try {
@@ -68,25 +72,52 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const ahora = new Date();
+    const { year: anioActual, month: mesActual } = getFechaPartsColombia();
     const mesParam = parseInt(req.nextUrl.searchParams.get("mes") || "");
     const anioParam = parseInt(req.nextUrl.searchParams.get("anio") || "");
-    const mes = mesParam >= 1 && mesParam <= 12 ? mesParam : ahora.getMonth() + 1;
+    const mes = mesParam >= 1 && mesParam <= 12 ? mesParam : mesActual;
     const anio =
-      anioParam >= 2000 && anioParam <= 2100 ? anioParam : ahora.getFullYear();
+      anioParam >= 2000 && anioParam <= 2100 ? anioParam : anioActual;
 
-    const inicioMes = new Date(anio, mes - 1, 1, 0, 0, 0, 0);
-    const finMes = new Date(anio, mes, 1, 0, 0, 0, 0);
+    const { inicioMes, finMes } = getRangoMesColombia(anio, mes);
 
     const [ordenes, gastosMes, cobrosMes, abonosMes] = await Promise.all([
       prisma.ordenProduccion.findMany({
         where: { empresaId: dbUser.empresaId },
-        include: {
-          cliente: true,
-          referencia: true,
-          cobros: { orderBy: { fecha: "desc" } },
+        select: {
+          consecutivo: true,
+          estado: true,
+          cantidadTotal: true,
+          precioCorte: true,
+          precioVentaUnitario: true,
+          costosMateriales: true,
+          fechaEntregado: true,
+          updatedAt: true,
+          cliente: { select: { nombre: true } },
+          referencia: {
+            select: {
+              codigo: true,
+              nombrePrenda: true,
+              telasDetalles: true,
+              insumosDetalles: true,
+            },
+          },
+          cobros: {
+            select: { monto: true, fecha: true },
+            orderBy: { fecha: "desc" },
+          },
           asignaciones: {
-            include: { taller: true, abonos: true },
+            select: {
+              cantidadAsignada: true,
+              cantidadBuena: true,
+              precioUnitario: true,
+              mermas: true,
+              descuentoReproceso: true,
+              fechaEnvio: true,
+              estadoLote: true,
+              taller: { select: { nombre: true } },
+              abonos: { select: { monto: true, fecha: true } },
+            },
           },
         },
         orderBy: { createdAt: "desc" },
@@ -96,6 +127,7 @@ export async function GET(req: NextRequest) {
           empresaId: dbUser.empresaId,
           fecha: { gte: inicioMes, lt: finMes },
         },
+        select: { fecha: true, concepto: true, categoria: true, monto: true, nota: true },
         orderBy: { fecha: "desc" },
       }),
       prisma.cobroCliente.findMany({
@@ -103,8 +135,18 @@ export async function GET(req: NextRequest) {
           empresaId: dbUser.empresaId,
           fecha: { gte: inicioMes, lt: finMes },
         },
-        include: {
-          orden: { include: { cliente: true, referencia: true } },
+        select: {
+          fecha: true,
+          metodo: true,
+          monto: true,
+          nota: true,
+          orden: {
+            select: {
+              consecutivo: true,
+              cliente: { select: { nombre: true } },
+              referencia: { select: { codigo: true } },
+            },
+          },
         },
         orderBy: { fecha: "desc" },
       }),
@@ -113,15 +155,7 @@ export async function GET(req: NextRequest) {
           asignacion: { empresaId: dbUser.empresaId },
           fecha: { gte: inicioMes, lt: finMes },
         },
-        include: {
-          asignacion: {
-            include: {
-              taller: true,
-              orden: { include: { referencia: true } },
-            },
-          },
-        },
-        orderBy: { fecha: "desc" },
+        select: { monto: true },
       }),
     ]);
 

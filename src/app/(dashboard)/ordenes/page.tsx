@@ -19,8 +19,8 @@ import { TallerConCarga, getEstadoFechaLote } from "@/lib/talleres";
 import {
   PLAN_FREE_LIMITS,
   getPlanEfectivo,
-  getRangoMesActual,
 } from "@/lib/planes";
+import { APP_TIMEZONE, getRangoMesActualColombia } from "@/lib/dates";
 import QuotaStripFree from "@/components/QuotaStripFree";
 import type { Prisma } from "@prisma/client";
 
@@ -40,7 +40,11 @@ const NOMBRES_MESES = [
 ];
 
 const fmtFechaCorta = (d: Date) =>
-  d.toLocaleDateString("es-CO", { day: "2-digit", month: "short" });
+  d.toLocaleDateString("es-CO", {
+    day: "2-digit",
+    month: "short",
+    timeZone: APP_TIMEZONE,
+  });
 
 export default async function Ordenes({
   searchParams,
@@ -52,19 +56,20 @@ export default async function Ordenes({
     vista?: string;
   }>;
 }) {
-  const { user, empresa } = await requireAuth();
+  const [{ user, empresa }, query] = await Promise.all([
+    requireAuth(),
+    searchParams,
+  ]);
   const planInfo = getPlanEfectivo(empresa);
   const mostrarPrecios = canViewCosts(user.rol);
-  const query = await searchParams;
   const q = (query.q || "").trim();
   const clienteId = query.cliente || "";
   const vista: "lista" | "tablero" =
     query.vista === "tablero" ? "tablero" : "lista";
   const estadoFiltro = vista === "tablero" ? "" : query.estado || "";
 
-  const ahora = new Date();
-  const { inicioMes, finMes } = getRangoMesActual(ahora);
-  const nombreMesActual = NOMBRES_MESES[ahora.getMonth()];
+  const { inicioMes, finMes, mes: mesActualNum } = getRangoMesActualColombia();
+  const nombreMesActual = NOMBRES_MESES[mesActualNum - 1];
 
   // Permite buscar por nombre de orden: "5370-2" => referencia 5370, consecutivo 2
   const textoFiltros: Prisma.OrdenProduccionWhereInput[] = [];
@@ -75,10 +80,13 @@ export default async function Ordenes({
     );
     const match = q.match(/^(.+)-(\d+)$/);
     if (match) {
-      textoFiltros.push({
-        referencia: { codigo: { equals: match[1], mode: "insensitive" } },
-        consecutivo: parseInt(match[2]),
-      });
+      const consec = parseInt(match[2], 10);
+      if (consec > 0 && consec <= 2147483647) {
+        textoFiltros.push({
+          referencia: { codigo: { equals: match[1], mode: "insensitive" } },
+          consecutivo: consec,
+        });
+      }
     }
   }
 
@@ -88,11 +96,12 @@ export default async function Ordenes({
     ...(textoFiltros.length ? { OR: textoFiltros } : {}),
   };
 
-  const [clientes, ordenesMesActual] = await Promise.all([
-    prisma.cliente.findMany({
-      where: { empresaId: empresa.id },
-      orderBy: { nombre: "asc" },
-    }),
+  const clientesQuery = prisma.cliente.findMany({
+    where: { empresaId: empresa.id },
+    select: { id: true, nombre: true },
+    orderBy: { nombre: "asc" },
+  });
+  const cuotaQuery =
     planInfo.planEfectivo === "FREE"
       ? prisma.ordenProduccion.count({
           where: {
@@ -100,61 +109,96 @@ export default async function Ordenes({
             createdAt: { gte: inicioMes, lt: finMes },
           },
         })
-      : Promise.resolve(0),
-  ]);
+      : Promise.resolve(0);
 
   if (vista === "tablero") {
-    const [ordenesRaw, talleres, lotesActivosEmpresa, totalEntregadasHistorico] =
-      await Promise.all([
-        prisma.ordenProduccion.findMany({
-          where: {
-            AND: [
-              baseWhere,
-              {
-                OR: [
-                  { estado: { in: ["CORTE", "CONFECCION"] } },
-                  {
-                    estado: "ENTREGADO",
-                    fechaEntregado: { gte: inicioMes, lt: finMes },
-                  },
-                  {
-                    estado: "ENTREGADO",
-                    fechaEntregado: null,
-                    updatedAt: { gte: inicioMes, lt: finMes },
-                  },
-                ],
-              },
-            ],
-          },
-          include: {
-            cliente: true,
-            referencia: true,
-            entregas: { select: { cantidad: true } },
-            asignaciones: {
-              include: { taller: true },
-              orderBy: { createdAt: "desc" },
+    const [
+      clientes,
+      ordenesMesActual,
+      ordenesRaw,
+      talleres,
+      lotesActivosEmpresa,
+      totalEntregadasHistorico,
+    ] = await Promise.all([
+      clientesQuery,
+      cuotaQuery,
+      prisma.ordenProduccion.findMany({
+        where: {
+          AND: [
+            baseWhere,
+            {
+              OR: [
+                { estado: { in: ["CORTE", "CONFECCION"] } },
+                {
+                  estado: "ENTREGADO",
+                  fechaEntregado: { gte: inicioMes, lt: finMes },
+                },
+                {
+                  estado: "ENTREGADO",
+                  fechaEntregado: null,
+                  updatedAt: { gte: inicioMes, lt: finMes },
+                },
+              ],
+            },
+          ],
+        },
+        select: {
+          id: true,
+          consecutivo: true,
+          estado: true,
+          cantidadTotal: true,
+          coloresDetalles: true,
+          insumosColores: true,
+          createdAt: true,
+          fechaEntregado: true,
+          cliente: { select: { nombre: true } },
+          referencia: {
+            select: {
+              codigo: true,
+              nombrePrenda: true,
+              disenoArchivoUrl: true,
+              insumosDetalles: true,
             },
           },
-          orderBy: { createdAt: "desc" },
-        }),
-        prisma.taller.findMany({
-          where: { empresaId: empresa.id },
-          orderBy: [{ destacado: "desc" }, { nombre: "asc" }],
-        }),
-        prisma.asignacion.findMany({
-          where: {
-            empresaId: empresa.id,
-            estadoLote: "ASIGNADO",
-            orden: { estado: { not: "ENTREGADO" } },
+          entregas: { select: { cantidad: true } },
+          asignaciones: {
+            select: {
+              id: true,
+              tallerId: true,
+              cantidadAsignada: true,
+              cantidadBuena: true,
+              reprocesos: true,
+              mermas: true,
+              coloresAsignados: true,
+              estadoLote: true,
+              esReproceso: true,
+              fechaEntregaEsperada: true,
+              taller: { select: { nombre: true } },
+            },
+            orderBy: { createdAt: "desc" },
           },
-          select: { tallerId: true, cantidadAsignada: true },
-        }),
-        prisma.ordenProduccion.count({
-          where: {
-            AND: [baseWhere, { estado: "ENTREGADO" }],
-          },
-        }),
-      ]);
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.taller.findMany({
+        where: { empresaId: empresa.id },
+        select: { id: true, nombre: true, destacado: true, capacidad: true },
+        orderBy: [{ destacado: "desc" }, { nombre: "asc" }],
+      }),
+      prisma.asignacion.findMany({
+        where: {
+          empresaId: empresa.id,
+          estadoLote: "ASIGNADO",
+          orden: { estado: { not: "ENTREGADO" } },
+        },
+        select: { tallerId: true, cantidadAsignada: true },
+      }),
+      prisma.ordenProduccion.count({
+        where: {
+          AND: [baseWhere, { estado: "ENTREGADO" }],
+        },
+      }),
+    ]);
 
     const cargaMap = new Map<string, { lotes: number; prendas: number }>();
     for (const l of lotesActivosEmpresa) {
@@ -334,20 +378,42 @@ export default async function Ordenes({
     );
   }
 
-  const ordenes = await prisma.ordenProduccion.findMany({
-    where: {
-      ...baseWhere,
-      ...(estadoFiltro ? { estado: estadoFiltro } : {}),
-    },
-    include: {
-      cliente: true,
-      referencia: true,
-      asignaciones: {
-        include: { taller: true },
+  const [clientes, ordenesMesActual, ordenes] = await Promise.all([
+    clientesQuery,
+    cuotaQuery,
+    prisma.ordenProduccion.findMany({
+      where: {
+        ...baseWhere,
+        ...(estadoFiltro ? { estado: estadoFiltro } : {}),
       },
-    },
-    orderBy: { createdAt: "desc" },
-  });
+      select: {
+        id: true,
+        consecutivo: true,
+        estado: true,
+        cantidadTotal: true,
+        coloresDetalles: true,
+        createdAt: true,
+        cliente: { select: { nombre: true } },
+        referencia: {
+          select: {
+            codigo: true,
+            nombrePrenda: true,
+            disenoArchivoUrl: true,
+          },
+        },
+        asignaciones: {
+          select: {
+            cantidadAsignada: true,
+            cantidadBuena: true,
+            estadoLote: true,
+            fechaEntregaEsperada: true,
+            taller: { select: { nombre: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+  ]);
 
   return (
     <div className="space-y-5 sm:space-y-6 animate-in fade-in duration-500">

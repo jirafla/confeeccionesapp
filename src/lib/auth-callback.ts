@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getRequestOrigin } from "@/lib/site-url";
 import { isSuperAdminEmail } from "@/lib/superadmin-email";
+import { verificarLimiteCreacion } from "@/lib/plan-guard";
 
 type CookieEntry = {
   name: string;
@@ -55,8 +56,20 @@ async function syncUsuarioEnPrisma(user: {
       let rol = rolMeta || (empresaId ? "OPERADOR" : "ADMIN");
 
       if (targetEmpresaId) {
-        const empresaExiste = await tx.empresa.findUnique({ where: { id: targetEmpresaId } });
+        const empresaExiste = await tx.empresa.findUnique({
+          where: { id: targetEmpresaId },
+          select: {
+            id: true,
+            plan: true,
+            planCiclo: true,
+            estadoCuenta: true,
+            planActivadoEn: true,
+            planVenceEn: true,
+          },
+        });
         if (!empresaExiste) return;
+        const limiteCheck = await verificarLimiteCreacion(empresaExiste, "USUARIO");
+        if (!limiteCheck.permitido) return;
       } else if (nuevaEmpresaNombre) {
         const nuevaEmpresa = await tx.empresa.create({
           data: { nombre: nuevaEmpresaNombre },

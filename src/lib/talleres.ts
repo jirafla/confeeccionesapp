@@ -1,4 +1,5 @@
 import { SignalLow, SignalMedium, SignalHigh } from "lucide-react";
+import { APP_TIMEZONE, diffDiasCalendarioColombia } from "./dates";
 
 export const CAPACIDAD_OPCIONES = [
   {
@@ -57,7 +58,11 @@ export function getEstadoFechaLote(
     };
   }
 
-  const shortDate = fecha.toLocaleDateString("es-CO", { day: "2-digit", month: "short" });
+  const shortDate = fecha.toLocaleDateString("es-CO", {
+    day: "2-digit",
+    month: "short",
+    timeZone: APP_TIMEZONE,
+  });
 
   if (estadoLote === "ENTREGADO") {
     return {
@@ -69,12 +74,7 @@ export function getEstadoFechaLote(
     };
   }
 
-  const hoy = new Date();
-  hoy.setHours(0, 0, 0, 0);
-  const meta = new Date(fecha);
-  meta.setHours(0, 0, 0, 0);
-
-  const diffDays = Math.round((meta.getTime() - hoy.getTime()) / (1000 * 60 * 60 * 24));
+  const diffDays = diffDiasCalendarioColombia(fecha);
 
   if (diffDays < 0) {
     const dias = Math.abs(diffDays);

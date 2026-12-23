@@ -9,9 +9,13 @@ import {
   parseTelas,
 } from "@/lib/ordenes";
 import { calcularPagoLote } from "@/lib/talleres";
+import {
+  formatFechaIsoColombia,
+  getFechaPartsColombia,
+  getRangoMesColombia,
+} from "@/lib/dates";
 
-const fmtFechaIsoDate = (d: Date | null | undefined) =>
-  d ? d.toISOString().split("T")[0] : "";
+const fmtFechaIsoDate = formatFechaIsoColombia;
 
 export async function GET(req: NextRequest) {
   try {
@@ -29,7 +33,7 @@ export async function GET(req: NextRequest) {
       select: {
         empresaId: true,
         rol: true,
-        empresa: { select: { nombre: true } },
+        empresa: { select: { nombre: true, estadoCuenta: true } },
       },
     });
 
@@ -37,16 +41,22 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "No autorizado" }, { status: 401 });
     }
 
+    if (dbUser.empresa.estadoCuenta === "SUSPENDIDA") {
+      return NextResponse.json(
+        { error: "Tu cuenta se encuentra suspendida temporalmente." },
+        { status: 403 }
+      );
+    }
+
     const mostrarPrecios = canViewCosts(dbUser.rol);
 
-    const ahora = new Date();
+    const { year: anioActual, month: mesActual } = getFechaPartsColombia();
     const mesParam = parseInt(req.nextUrl.searchParams.get("mes") || "");
     const anioParam = parseInt(req.nextUrl.searchParams.get("anio") || "");
-    const mes = mesParam >= 1 && mesParam <= 12 ? mesParam : ahora.getMonth() + 1;
-    const anio = anioParam >= 2000 && anioParam <= 2100 ? anioParam : ahora.getFullYear();
+    const mes = mesParam >= 1 && mesParam <= 12 ? mesParam : mesActual;
+    const anio = anioParam >= 2000 && anioParam <= 2100 ? anioParam : anioActual;
 
-    const inicioMes = new Date(anio, mes - 1, 1, 0, 0, 0, 0);
-    const finMes = new Date(anio, mes, 1, 0, 0, 0, 0);
+    const { inicioMes, finMes } = getRangoMesColombia(anio, mes);
 
     const [ordenesEntregadas, lotesActivosRaw, ordenesEnCorteCount] = await Promise.all([
       prisma.ordenProduccion.findMany({
@@ -58,14 +68,34 @@ export async function GET(req: NextRequest) {
             { fechaEntregado: null, updatedAt: { gte: inicioMes, lt: finMes } },
           ],
         },
-        include: {
-          cliente: true,
-          referencia: true,
-          entregas: true,
+        select: {
+          consecutivo: true,
+          cantidadTotal: true,
+          precioCorte: true,
+          costosMateriales: true,
+          createdAt: true,
+          updatedAt: true,
+          fechaEntregado: true,
+          cliente: { select: { nombre: true } },
+          referencia: {
+            select: {
+              codigo: true,
+              nombrePrenda: true,
+              telasDetalles: true,
+              insumosDetalles: true,
+            },
+          },
+          entregas: { select: { cantidad: true } },
           asignaciones: {
-            include: {
-              taller: true,
-              abonos: true,
+            select: {
+              cantidadAsignada: true,
+              cantidadBuena: true,
+              reprocesos: true,
+              mermas: true,
+              precioUnitario: true,
+              descuentoReproceso: true,
+              taller: { select: { nombre: true } },
+              abonos: { select: { monto: true } },
             },
           },
         },
@@ -77,13 +107,22 @@ export async function GET(req: NextRequest) {
           estadoLote: "ASIGNADO",
           orden: { estado: { not: "ENTREGADO" } },
         },
-        include: {
-          taller: true,
-          abonos: true,
+        select: {
+          cantidadAsignada: true,
+          coloresAsignados: true,
+          fechaEnvio: true,
+          fechaEntregaEsperada: true,
+          esReproceso: true,
+          precioUnitario: true,
+          mermas: true,
+          descuentoReproceso: true,
+          taller: { select: { nombre: true } },
+          abonos: { select: { monto: true } },
           orden: {
-            include: {
-              referencia: true,
-              cliente: true,
+            select: {
+              consecutivo: true,
+              referencia: { select: { codigo: true, nombrePrenda: true } },
+              cliente: { select: { nombre: true } },
             },
           },
         },

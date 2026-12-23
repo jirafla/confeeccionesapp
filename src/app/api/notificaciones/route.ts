@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/utils/supabase/server";
 import { nombreOrden } from "@/lib/ordenes";
+import {
+  diffDiasCalendarioColombia,
+  getInicioDiaColombia,
+} from "@/lib/dates";
 
 export type NotificacionItem = {
   id: string;
@@ -32,47 +36,77 @@ export async function GET() {
 
     const dbUser = await prisma.usuario.findUnique({
       where: { id: user.id },
-      select: { empresaId: true },
+      select: {
+        empresaId: true,
+        empresa: { select: { estadoCuenta: true } },
+      },
     });
 
     if (!dbUser) {
       return NextResponse.json({ notificaciones: [] }, { status: 401 });
     }
 
-    const asignaciones = await prisma.asignacion.findMany({
-      where: {
-        empresaId: dbUser.empresaId,
-        estadoLote: "ASIGNADO",
-        fechaEntregaEsperada: { not: null },
-        orden: {
-          estado: { not: "ENTREGADO" },
-        },
-      },
-      include: {
-        taller: true,
-        orden: {
-          include: {
-            referencia: true,
-            cliente: true,
+    if (dbUser.empresa.estadoCuenta === "SUSPENDIDA") {
+      return NextResponse.json({ notificaciones: [] }, { status: 403 });
+    }
+
+    const ahora = new Date();
+    const inicioHoy = getInicioDiaColombia(ahora);
+    const finManana = new Date(inicioHoy.getTime() + 2 * 86_400_000 - 1);
+    const hace3Dias = new Date(inicioHoy.getTime() - 3 * 86_400_000);
+
+    const [asignaciones, ordenesEnCorteAntiguas] = await Promise.all([
+      prisma.asignacion.findMany({
+        where: {
+          empresaId: dbUser.empresaId,
+          estadoLote: "ASIGNADO",
+          fechaEntregaEsperada: { not: null, lte: finManana },
+          orden: {
+            estado: { not: "ENTREGADO" },
           },
         },
-      },
-      orderBy: {
-        fechaEntregaEsperada: "asc",
-      },
-    });
-
-    const hoy = new Date();
-    hoy.setHours(0, 0, 0, 0);
+        select: {
+          id: true,
+          ordenId: true,
+          cantidadAsignada: true,
+          fechaEntregaEsperada: true,
+          taller: { select: { nombre: true, telefono: true } },
+          orden: {
+            select: {
+              consecutivo: true,
+              referencia: { select: { codigo: true, nombrePrenda: true } },
+              cliente: { select: { nombre: true } },
+            },
+          },
+        },
+        orderBy: {
+          fechaEntregaEsperada: "asc",
+        },
+      }),
+      prisma.ordenProduccion.findMany({
+        where: {
+          empresaId: dbUser.empresaId,
+          estado: "CORTE",
+          createdAt: { lt: hace3Dias },
+        },
+        select: {
+          id: true,
+          consecutivo: true,
+          cantidadTotal: true,
+          createdAt: true,
+          referencia: { select: { codigo: true, nombrePrenda: true } },
+          cliente: { select: { nombre: true } },
+        },
+        orderBy: { createdAt: "asc" },
+        take: 5,
+      }),
+    ]);
 
     const notificaciones: NotificacionItem[] = [];
 
     for (const asig of asignaciones) {
       if (!asig.fechaEntregaEsperada) continue;
-      const meta = new Date(asig.fechaEntregaEsperada);
-      meta.setHours(0, 0, 0, 0);
-
-      const diffDays = Math.round((meta.getTime() - hoy.getTime()) / (1000 * 60 * 60 * 24));
+      const diffDays = diffDiasCalendarioColombia(asig.fechaEntregaEsperada, ahora);
       const ordNombre = nombreOrden(asig.orden);
       const prenda = asig.orden.referencia.nombrePrenda;
       const refTexto = prenda ? `${ordNombre} (${prenda})` : ordNombre;
@@ -129,28 +163,8 @@ export async function GET() {
       }
     }
 
-    // Órdenes en corte que llevan 3 o más días sin avanzar a confección
-    const hace3Dias = new Date(hoy);
-    hace3Dias.setDate(hace3Dias.getDate() - 3);
-
-    const ordenesEnCorteAntiguas = await prisma.ordenProduccion.findMany({
-      where: {
-        empresaId: dbUser.empresaId,
-        estado: "CORTE",
-        createdAt: { lt: hace3Dias },
-      },
-      include: {
-        referencia: true,
-        cliente: true,
-      },
-      orderBy: { createdAt: "asc" },
-      take: 5,
-    });
-
     for (const ord of ordenesEnCorteAntiguas) {
-      const creado = new Date(ord.createdAt);
-      creado.setHours(0, 0, 0, 0);
-      const diasEnCorte = Math.round((hoy.getTime() - creado.getTime()) / (1000 * 60 * 60 * 24));
+      const diasEnCorte = Math.abs(diffDiasCalendarioColombia(ord.createdAt, ahora));
       const ordNombre = nombreOrden(ord);
       notificaciones.push({
         id: `corte-${ord.id}`,

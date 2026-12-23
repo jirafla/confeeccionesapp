@@ -6,21 +6,12 @@ import { canDelete, canViewCosts } from "@/lib/permissions";
 import { verificarAccesoFinanzas } from "@/lib/plan-guard";
 import { prisma } from "@/lib/prisma";
 import { parseCostosMateriales } from "@/lib/ordenes";
+import { parseFechaInputColombia } from "@/lib/dates";
 import {
   calcularCobroOrden,
   CATEGORIAS_GASTO,
   METODOS_PAGO,
 } from "@/lib/finanzas";
-
-function parseFechaInput(raw: FormDataEntryValue | null): Date | null {
-  if (typeof raw !== "string") return null;
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  const date = trimmed.includes("T")
-    ? new Date(trimmed)
-    : new Date(`${trimmed}T12:00:00`);
-  return isNaN(date.getTime()) ? null : date;
-}
 
 export async function actualizarPrecioVentaOrden(
   ordenId: string,
@@ -37,7 +28,7 @@ export async function actualizarPrecioVentaOrden(
 
   if (
     precioVentaUnitario !== null &&
-    (isNaN(precioVentaUnitario) || precioVentaUnitario < 0)
+    (!Number.isFinite(precioVentaUnitario) || precioVentaUnitario < 0)
   ) {
     return { error: "Ingresa un precio de venta válido." };
   }
@@ -45,27 +36,32 @@ export async function actualizarPrecioVentaOrden(
   const precioLimpio =
     precioVentaUnitario && precioVentaUnitario > 0 ? precioVentaUnitario : null;
 
-  const orden = await prisma.ordenProduccion.findUnique({
-    where: { id: ordenId, empresaId: empresa.id },
-    select: { id: true, costosMateriales: true },
+  const res = await prisma.$transaction(async (tx) => {
+    const orden = await tx.ordenProduccion.findUnique({
+      where: { id: ordenId, empresaId: empresa.id },
+      select: { id: true, costosMateriales: true },
+    });
+
+    if (!orden) return { error: "Orden no encontrada." };
+
+    const currentCostos = parseCostosMateriales(orden.costosMateriales);
+    const nuevoCostos = {
+      telas: currentCostos.telas,
+      insumos: currentCostos.insumos,
+      ...(precioLimpio ? { precioVenta: precioLimpio } : {}),
+    };
+
+    await tx.ordenProduccion.update({
+      where: { id: ordenId },
+      data: {
+        precioVentaUnitario: precioLimpio,
+        costosMateriales: JSON.stringify(nuevoCostos),
+      },
+    });
+    return null;
   });
 
-  if (!orden) return { error: "Orden no encontrada." };
-
-  const currentCostos = parseCostosMateriales(orden.costosMateriales);
-  const nuevoCostos = {
-    telas: currentCostos.telas,
-    insumos: currentCostos.insumos,
-    ...(precioLimpio ? { precioVenta: precioLimpio } : {}),
-  };
-
-  await prisma.ordenProduccion.update({
-    where: { id: ordenId },
-    data: {
-      precioVentaUnitario: precioLimpio,
-      costosMateriales: JSON.stringify(nuevoCostos),
-    },
-  });
+  if (res?.error) return res;
 
   revalidatePath("/finanzas");
   revalidatePath(`/ordenes/${ordenId}`);
@@ -84,55 +80,64 @@ export async function registrarCobroCliente(ordenId: string, formData: FormData)
   }
 
   const monto = parseFloat(formData.get("monto") as string);
-  const fecha = parseFechaInput(formData.get("fecha")) || new Date();
+  const fecha = parseFechaInputColombia(formData.get("fecha")) || new Date();
   const metodoRaw = ((formData.get("metodo") as string) || "").trim();
   const metodo = METODOS_PAGO.some((m) => m.id === metodoRaw) ? metodoRaw : null;
   const nota = ((formData.get("nota") as string) || "").trim() || null;
 
-  if (isNaN(monto) || monto <= 0) {
+  if (!Number.isFinite(monto) || monto <= 0) {
     return { error: "Ingresa un monto válido mayor a 0." };
   }
 
-  const orden = await prisma.ordenProduccion.findUnique({
-    where: { id: ordenId, empresaId: empresa.id },
-    include: {
-      cobros: { select: { monto: true } },
-      asignaciones: { select: { cantidadBuena: true } },
-    },
+  const res = await prisma.$transaction(async (tx) => {
+    const orden = await tx.ordenProduccion.findUnique({
+      where: { id: ordenId, empresaId: empresa.id },
+      select: {
+        estado: true,
+        cantidadTotal: true,
+        precioVentaUnitario: true,
+        costosMateriales: true,
+        cobros: { select: { monto: true } },
+        asignaciones: { select: { cantidadBuena: true } },
+      },
+    });
+
+    if (!orden) return { error: "Orden no encontrada." };
+
+    const cantidadBuenas = orden.asignaciones.reduce(
+      (sum, a) => sum + (a.cantidadBuena || 0),
+      0
+    );
+
+    const calc = calcularCobroOrden({
+      estado: orden.estado,
+      cantidadTotal: orden.cantidadTotal,
+      cantidadBuenas,
+      precioVentaUnitario: orden.precioVentaUnitario,
+      costosMateriales: orden.costosMateriales,
+      cobros: orden.cobros,
+    });
+
+    if (calc.valorVentaTotal > 0 && monto > calc.saldoPorCobrar + 0.01) {
+      return {
+        error: `El cobro ($${Math.round(monto).toLocaleString("es-CO")}) supera el saldo pendiente ($${Math.round(calc.saldoPorCobrar).toLocaleString("es-CO")}).`,
+      };
+    }
+
+    await tx.cobroCliente.create({
+      data: {
+        ordenId,
+        empresaId: empresa.id,
+        monto,
+        fecha,
+        metodo,
+        nota,
+      },
+    });
+    return null;
   });
 
-  if (!orden) return { error: "Orden no encontrada." };
-
-  const cantidadBuenas = orden.asignaciones.reduce(
-    (sum, a) => sum + (a.cantidadBuena || 0),
-    0
-  );
-
-  const calc = calcularCobroOrden({
-    estado: orden.estado,
-    cantidadTotal: orden.cantidadTotal,
-    cantidadBuenas,
-    precioVentaUnitario: orden.precioVentaUnitario,
-    costosMateriales: orden.costosMateriales,
-    cobros: orden.cobros,
-  });
-
-  if (calc.valorVentaTotal > 0 && monto > calc.saldoPorCobrar + 0.01) {
-    return {
-      error: `El cobro ($${Math.round(monto).toLocaleString("es-CO")}) supera el saldo pendiente ($${Math.round(calc.saldoPorCobrar).toLocaleString("es-CO")}).`,
-    };
-  }
-
-  await prisma.cobroCliente.create({
-    data: {
-      ordenId,
-      empresaId: empresa.id,
-      monto,
-      fecha,
-      metodo,
-      nota,
-    },
-  });
+  if (res?.error) return res;
 
   revalidatePath("/finanzas");
   revalidatePath(`/ordenes/${ordenId}`);
@@ -181,13 +186,13 @@ export async function crearGastoOperativo(formData: FormData) {
     ? categoriaRaw
     : "OTROS";
   const monto = parseFloat(formData.get("monto") as string);
-  const fecha = parseFechaInput(formData.get("fecha")) || new Date();
+  const fecha = parseFechaInputColombia(formData.get("fecha")) || new Date();
   const nota = ((formData.get("nota") as string) || "").trim() || null;
 
   if (!concepto) {
     return { error: "Ingresa un concepto para el gasto." };
   }
-  if (isNaN(monto) || monto <= 0) {
+  if (!Number.isFinite(monto) || monto <= 0) {
     return { error: "Ingresa un monto válido mayor a 0." };
   }
 

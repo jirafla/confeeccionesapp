@@ -50,6 +50,8 @@ model CambioPlanLog {
   empresa      Empresa   @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   createdAt    DateTime  @default(now())
+
+  @@index([empresaId, createdAt])
 }
 
 model Usuario {
@@ -63,6 +65,8 @@ model Usuario {
   
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([empresaId])
 }
 
 model Invitacion {
@@ -78,6 +82,9 @@ model Invitacion {
   
   expiresAt DateTime
   createdAt DateTime @default(now())
+
+  @@index([empresaId, estado])
+  @@index([empresaId, email, estado])
 }
 
 model Taller {
@@ -94,6 +101,8 @@ model Taller {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([empresaId, destacado, nombre])
 }
 
 model Cliente {
@@ -108,6 +117,8 @@ model Cliente {
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([empresaId, nombre])
 }
 
 model Referencia {
@@ -131,6 +142,9 @@ model Referencia {
 
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
+
+  @@index([empresaId, estadoAprobacion, createdAt])
+  @@index([clientePropuestoId])
 }
 
 model OrdenProduccion {
@@ -160,6 +174,12 @@ model OrdenProduccion {
 
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
+
+  @@unique([referenciaId, consecutivo])
+  @@index([empresaId, estado, createdAt])
+  @@index([empresaId, fechaEntregado])
+  @@index([empresaId, createdAt])
+  @@index([clienteId])
 }
 
 model Asignacion {
@@ -195,6 +215,11 @@ model Asignacion {
 
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
+
+  @@index([empresaId, estadoLote, fechaEntregaEsperada])
+  @@index([empresaId, estadoPago])
+  @@index([ordenId])
+  @@index([tallerId])
 }
 
 model Abono {
@@ -207,6 +232,9 @@ model Abono {
   asignacion   Asignacion @relation(fields: [asignacionId], references: [id], onDelete: Cascade)
   
   createdAt    DateTime @default(now())
+
+  @@index([asignacionId, fecha])
+  @@index([fecha])
 }
 
 model EntregaCliente {
@@ -221,6 +249,9 @@ model EntregaCliente {
   empresa   Empresa         @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
+
+  @@index([ordenId, fecha])
+  @@index([empresaId, fecha])
 }
 
 model CobroCliente {
@@ -236,6 +267,9 @@ model CobroCliente {
   empresa   Empresa         @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
+
+  @@index([ordenId, fecha])
+  @@index([empresaId, fecha])
 }
 
 model GastoOperativo {
@@ -250,4 +284,6 @@ model GastoOperativo {
   empresa   Empresa  @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
+
+  @@index([empresaId, fecha])
 }
