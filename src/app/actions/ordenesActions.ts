@@ -218,6 +218,38 @@ export async function updateOrdenCorte(id: string, formData: FormData) {
   revalidatePath("/");
 }
 
+export async function devolverOrdenACorte(ordenId: string) {
+  const { empresa } = await requireAuth();
+
+  const orden = await prisma.ordenProduccion.findUnique({
+    where: { id: ordenId, empresaId: empresa.id },
+    include: {
+      _count: { select: { asignaciones: true, entregas: true } },
+    },
+  });
+
+  if (!orden) return { error: "Orden no encontrada." };
+  if (orden.estado !== "CONFECCION") {
+    return { error: "Solo se pueden devolver a Corte órdenes en etapa de Confección." };
+  }
+  if (orden._count.asignaciones > 0 || orden._count.entregas > 0) {
+    return {
+      error:
+        "No se puede devolver a Corte porque ya tiene talleres asignados o entregas registradas.",
+    };
+  }
+
+  await prisma.ordenProduccion.update({
+    where: { id: ordenId },
+    data: { estado: "CORTE" },
+  });
+
+  revalidatePath(`/ordenes/${ordenId}`);
+  revalidatePath("/ordenes");
+  revalidatePath("/");
+  return { success: true };
+}
+
 export async function registrarEntregaCliente(ordenId: string, formData: FormData) {
   const { empresa } = await requireAuth();
 

@@ -1,7 +1,16 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { Search, Scissors, Shirt, PackageCheck, Layers, X } from "lucide-react";
+import {
+  Columns3,
+  Layers,
+  List,
+  PackageCheck,
+  Scissors,
+  Search,
+  Shirt,
+  X,
+} from "lucide-react";
 import { useRouter, usePathname } from "next/navigation";
 
 const ESTADOS_TABS = [
@@ -16,11 +25,13 @@ export default function OrdenesFiltros({
   clienteId,
   estadoFiltro,
   clientes,
+  vista = "lista",
 }: {
   q: string;
   clienteId: string;
   estadoFiltro: string;
   clientes: { id: string; nombre: string }[];
+  vista?: "lista" | "tablero";
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -38,9 +49,18 @@ export default function OrdenesFiltros({
 
   const navegar = (cambios: Record<string, string>) => {
     const params = new URLSearchParams();
-    const valores = { q: searchText, cliente: clienteId, estado: estadoFiltro, ...cambios };
+    const valores: Record<string, string> = {
+      q: searchText,
+      cliente: clienteId,
+      estado: estadoFiltro,
+      vista: vista === "tablero" ? "tablero" : "",
+      ...cambios,
+    };
     if ("q" in cambios) {
       setLastPushed(valores.q.trim());
+    }
+    if (valores.vista === "tablero") {
+      valores.estado = "";
     }
     Object.entries(valores).forEach(([k, v]) => v.trim() && params.set(k, v.trim()));
     const qs = params.toString();
@@ -58,48 +78,102 @@ export default function OrdenesFiltros({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchText]);
 
-  const hayFiltros = Boolean(q || clienteId || estadoFiltro);
+  const hayFiltros = Boolean(q || clienteId || (vista === "lista" && estadoFiltro));
 
   return (
     <div className="space-y-2.5">
-      {/* Píldoras de etapa 1-clic (Mobile + Desktop) */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {ESTADOS_TABS.map((tab) => {
-          const isActive = estadoFiltro === tab.id;
-          const Icon = tab.icon;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => navegar({ estado: tab.id })}
-              className={`inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 cursor-pointer ${
-                isActive
-                  ? tab.activeCls
-                  : "bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-50 hover:text-slate-900"
-              }`}
-            >
-              <Icon className={`w-3.5 h-3.5 ${isActive ? "text-white" : "text-slate-400"}`} />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-
-        {hayFiltros && (
+      {/* Selector de vista (Lista / Tablero) + píldoras de etapa */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-1 bg-slate-200/70 p-1 rounded-xl shrink-0">
           <button
             type="button"
-            onClick={() => {
-              setLastPushed("");
-              setSearchText("");
-              startTransition(() => {
-                router.push(pathname);
-              });
-            }}
-            className="inline-flex items-center gap-1 min-h-[38px] sm:min-h-0 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 transition-colors shrink-0 ml-auto cursor-pointer"
-            title="Limpiar filtros"
+            onClick={() => navegar({ vista: "" })}
+            className={`inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              vista === "lista"
+                ? "bg-white text-slate-900 shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
           >
-            <X className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Limpiar</span>
+            <List className={`w-3.5 h-3.5 ${vista === "lista" ? "text-blue-600" : "text-slate-400"}`} />
+            <span>Lista</span>
           </button>
+          <button
+            type="button"
+            onClick={() => navegar({ vista: "tablero", estado: "" })}
+            className={`inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              vista === "tablero"
+                ? "bg-white text-slate-900 shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <Columns3 className={`w-3.5 h-3.5 ${vista === "tablero" ? "text-blue-600" : "text-slate-400"}`} />
+            <span>Tablero</span>
+          </button>
+        </div>
+
+        {vista === "lista" ? (
+          <div className="flex flex-wrap items-center gap-1.5 flex-1 sm:justify-end">
+            {ESTADOS_TABS.map((tab) => {
+              const isActive = estadoFiltro === tab.id;
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => navegar({ estado: tab.id })}
+                  className={`inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 cursor-pointer ${
+                    isActive
+                      ? tab.activeCls
+                      : "bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-50 hover:text-slate-900"
+                  }`}
+                >
+                  <Icon className={`w-3.5 h-3.5 ${isActive ? "text-white" : "text-slate-400"}`} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+
+            {hayFiltros && (
+              <button
+                type="button"
+                onClick={() => {
+                  setLastPushed("");
+                  setSearchText("");
+                  startTransition(() => {
+                    router.push(pathname);
+                  });
+                }}
+                className="inline-flex items-center gap-1 min-h-[36px] sm:min-h-0 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 transition-colors shrink-0 cursor-pointer"
+                title="Limpiar filtros"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Limpiar</span>
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <span className="hidden sm:inline text-xs font-medium text-slate-500">
+              Arrastra una orden entre columnas o usa los botones rápidos
+            </span>
+            {hayFiltros && (
+              <button
+                type="button"
+                onClick={() => {
+                  setLastPushed("");
+                  setSearchText("");
+                  startTransition(() => {
+                    router.push(`${pathname}?vista=tablero`);
+                  });
+                }}
+                className="inline-flex items-center gap-1 min-h-[36px] sm:min-h-0 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 transition-colors shrink-0 cursor-pointer"
+                title="Limpiar filtros"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Limpiar</span>
+              </button>
+            )}
+          </div>
         )}
       </div>
 
@@ -148,7 +222,9 @@ export default function OrdenesFiltros({
           >
             <option value="">Todos los clientes</option>
             {clientes.map((c) => (
-              <option key={c.id} value={c.id}>{c.nombre}</option>
+              <option key={c.id} value={c.id}>
+                {c.nombre}
+              </option>
             ))}
           </select>
         </div>

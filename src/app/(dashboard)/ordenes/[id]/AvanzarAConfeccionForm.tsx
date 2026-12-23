@@ -15,11 +15,15 @@ export default function AvanzarAConfeccionForm({
   cantidadTotal,
   variantes = [],
   mostrarPrecios = true,
+  inModal = false,
+  onSuccess,
 }: {
   ordenId: string;
   cantidadTotal: number;
   variantes?: VarianteItem[];
   mostrarPrecios?: boolean;
+  inModal?: boolean;
+  onSuccess?: () => void;
 }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -75,6 +79,8 @@ export default function AvanzarAConfeccionForm({
       setError(res.error);
       setLoading(false);
     } else {
+      setLoading(false);
+      onSuccess?.();
       router.refresh();
     }
   }
@@ -83,14 +89,22 @@ export default function AvanzarAConfeccionForm({
   const totalCorte = precio * totalRealCortado;
 
   return (
-    <div className="w-full mt-6 bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+    <div
+      className={
+        inModal
+          ? "w-full"
+          : "w-full mt-6 bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm"
+      }
+    >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
         <div>
-          <h3 className="font-bold text-slate-900 flex items-center gap-2">
-            <Scissors className="w-4 h-4 text-orange-500" />
-            Confirmar Unidades Cortadas y Avanzar a Confección
-          </h3>
-          <p className="text-sm text-slate-500 mt-0.5">
+          {!inModal && (
+            <h3 className="font-bold text-slate-900 flex items-center gap-2">
+              <Scissors className="w-4 h-4 text-orange-500" />
+              Confirmar Unidades Cortadas y Avanzar a Confección
+            </h3>
+          )}
+          <p className={`text-sm text-slate-500 ${inModal ? "" : "mt-0.5"}`}>
             Por defecto aparecen las unidades del pedido. Si en corte salieron más o menos prendas en algún color, ajústalas aquí.
           </p>
         </div>

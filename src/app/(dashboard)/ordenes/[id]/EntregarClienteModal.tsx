@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   cerrarOrdenEntregada,
   registrarEntregaCliente,
@@ -22,6 +23,9 @@ export default function EntregarClienteModal({
   disponiblesParaEntregar,
   lotesPendientes,
   sinAsignar,
+  defaultOpen = false,
+  hideTrigger = false,
+  onCloseModal,
 }: {
   ordenId: string;
   nombre: string;
@@ -34,17 +38,29 @@ export default function EntregarClienteModal({
   disponiblesParaEntregar: number;
   lotesPendientes: number;
   sinAsignar: number;
+  defaultOpen?: boolean;
+  hideTrigger?: boolean;
+  onCloseModal?: () => void;
 }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const router = useRouter();
+  const [isOpen, setIsOpen] = useState(defaultOpen);
   const [isPending, setIsPending] = useState(false);
   const [cantidad, setCantidad] = useState(String(disponiblesParaEntregar));
   const [fecha, setFecha] = useState(() => new Date().toISOString().split("T")[0]);
   const [nota, setNota] = useState("");
-  const [cerrarOrden, setCerrarOrden] = useState(false);
+  const [cerrarOrden, setCerrarOrden] = useState(
+    () => lotesPendientes === 0 && sinAsignar === 0
+  );
 
   const soloCierreFinal = disponiblesParaEntregar === 0 && entregadasAlCliente > 0;
   const bloqueado = disponiblesParaEntregar === 0 && entregadasAlCliente === 0;
   const cantNum = Math.max(0, parseInt(cantidad) || 0);
+
+  const cerrarModal = () => {
+    if (isPending) return;
+    setIsOpen(false);
+    onCloseModal?.();
+  };
 
   const abrirModal = () => {
     setCantidad(String(disponiblesParaEntregar));
@@ -56,35 +72,37 @@ export default function EntregarClienteModal({
 
   return (
     <>
-      <button
-        type="button"
-        disabled={bloqueado}
-        onClick={abrirModal}
-        className={`w-full sm:w-auto font-semibold text-sm px-5 py-2.5 rounded-xl transition-colors shadow-sm inline-flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
-          soloCierreFinal
-            ? "bg-slate-900 text-white hover:bg-slate-800"
-            : "bg-emerald-600 text-white hover:bg-emerald-700"
-        }`}
-      >
-        {soloCierreFinal ? (
-          <>
-            <CheckCircle2 className="w-4 h-4" /> Cerrar Orden Entregada
-          </>
-        ) : (
-          <>
-            <PackageCheck className="w-4 h-4" />
-            {entregadasAlCliente > 0 || lotesPendientes > 0
-              ? "Registrar entrega"
-              : "Entregar al cliente"}
-          </>
-        )}
-      </button>
+      {!hideTrigger && (
+        <button
+          type="button"
+          disabled={bloqueado}
+          onClick={abrirModal}
+          className={`w-full sm:w-auto font-semibold text-sm px-5 py-2.5 rounded-xl transition-colors shadow-sm inline-flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
+            soloCierreFinal
+              ? "bg-slate-900 text-white hover:bg-slate-800"
+              : "bg-emerald-600 text-white hover:bg-emerald-700"
+          }`}
+        >
+          {soloCierreFinal ? (
+            <>
+              <CheckCircle2 className="w-4 h-4" /> Cerrar Orden Entregada
+            </>
+          ) : (
+            <>
+              <PackageCheck className="w-4 h-4" />
+              {entregadasAlCliente > 0 || lotesPendientes > 0
+                ? "Registrar entrega"
+                : "Entregar al cliente"}
+            </>
+          )}
+        </button>
+      )}
 
       {isOpen && (
-        <ModalPortal onClose={() => !isPending && setIsOpen(false)}>
+        <ModalPortal onClose={cerrarModal}>
           <div
             className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/50 backdrop-blur-sm animate-in fade-in duration-200"
-            onClick={() => !isPending && setIsOpen(false)}
+            onClick={cerrarModal}
           >
             <div
               className="bg-white rounded-t-3xl sm:rounded-2xl shadow-xl w-full sm:max-w-md max-h-[92vh] overflow-y-auto animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200 text-left"
@@ -100,7 +118,7 @@ export default function EntregarClienteModal({
                 <button
                   type="button"
                   disabled={isPending}
-                  onClick={() => setIsOpen(false)}
+                  onClick={cerrarModal}
                   className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
@@ -149,7 +167,7 @@ export default function EntregarClienteModal({
                     <button
                       type="button"
                       disabled={isPending}
-                      onClick={() => setIsOpen(false)}
+                      onClick={cerrarModal}
                       className="px-4 py-2.5 font-medium text-sm text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
                     >
                       Cancelar
@@ -165,6 +183,8 @@ export default function EntregarClienteModal({
                         else {
                           toast.success(`Orden ${nombre} marcada como entregada.`);
                           setIsOpen(false);
+                          onCloseModal?.();
+                          router.refresh();
                         }
                       }}
                       className="bg-slate-900 text-white font-semibold text-sm px-6 py-2.5 rounded-xl hover:bg-slate-800 transition-colors disabled:opacity-40 cursor-pointer"
@@ -194,6 +214,8 @@ export default function EntregarClienteModal({
                           : `Despacho de ${cantNum} prendas registrado.`
                       );
                       setIsOpen(false);
+                      onCloseModal?.();
+                      router.refresh();
                     }
                   }}
                   className="p-5 space-y-4"
@@ -301,7 +323,7 @@ export default function EntregarClienteModal({
                     <button
                       type="button"
                       disabled={isPending}
-                      onClick={() => setIsOpen(false)}
+                      onClick={cerrarModal}
                       className="px-4 py-2.5 font-medium text-sm text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
                     >
                       Cancelar

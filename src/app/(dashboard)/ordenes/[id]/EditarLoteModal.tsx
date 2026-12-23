@@ -18,8 +18,8 @@ import {
 import { TallerConCarga } from "@/lib/talleres";
 import DatePickerField from "@/components/DatePickerField";
 import {
-  ColoresLoteSection,
   InsumosLoteEditor,
+  PrendasLoteSection,
   TallerSelectField,
 } from "./LoteFormSections";
 
@@ -111,6 +111,7 @@ export default function EditarLoteModal({
   };
 
   const cantPrendasNum = Math.max(0, parseInt(cantidadLote) || 0);
+  const precioUnitNum = parseFloat(precioUnitario) || 0;
 
   const recalcularInsumos = (
     cantTotal: number,
@@ -182,9 +183,19 @@ export default function EditarLoteModal({
     );
   };
 
+  const handleLimpiarColores = () => {
+    const nextMapa: Record<string, string> = {};
+    for (const v of variantesDisponibles) {
+      nextMapa[v.detalle] = "";
+    }
+    setCantidadesPorColor(nextMapa);
+    setCantidadLote("0");
+    setFilasInsumos((prev) => recalcularInsumos(0, true, nextMapa, true, prev));
+  };
+
   const handleCantidadChange = (nuevoValor: string) => {
-    setCantidadLote(nuevoValor);
     const num = Math.max(0, parseInt(nuevoValor) || 0);
+    setCantidadLote(nuevoValor);
     setFilasInsumos((prev) =>
       recalcularInsumos(num, false, cantidadesPorColor, true, prev)
     );
@@ -282,77 +293,109 @@ export default function EditarLoteModal({
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <TallerSelectField
-                    talleres={talleres}
-                    tallerId={tallerId}
-                    onChange={setTallerId}
-                  />
+                <input type="hidden" name="cantidadAsignada" value={String(cantPrendasNum)} />
 
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="block text-sm font-semibold text-slate-700">
-                        Cantidad <span className="text-red-500">*</span>
-                      </label>
-                      <span className="text-[11px] font-semibold text-slate-400">
-                        Máx: {maxPermitido} uds
-                      </span>
-                    </div>
-                    <input
-                      type="number"
-                      name="cantidadAsignada"
-                      required
-                      min={1}
-                      max={maxPermitido}
-                      readOnly={usarPorColor}
-                      value={cantidadLote}
-                      onChange={(e) => handleCantidadChange(e.target.value)}
-                      className={`w-full rounded-xl border border-slate-200 text-sm font-bold text-slate-900 py-2.5 px-3 outline-none ${
-                        usarPorColor
-                          ? "bg-slate-100/80 text-blue-700 cursor-default"
-                          : "bg-slate-50 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                      }`}
+                <PrendasLoteSection
+                  variantesDisponibles={variantesDisponibles}
+                  cantidadesPorColor={cantidadesPorColor}
+                  usarPorColor={usarPorColor}
+                  esReproceso={asignacion.esReproceso}
+                  cantidadLote={cantidadLote}
+                  cantPrendasNum={cantPrendasNum}
+                  maxPermitido={maxPermitido}
+                  labelTotal="Total del lote"
+                  onToggleModo={() => {
+                    const nextModo = !usarPorColor;
+                    setUsarPorColor(nextModo);
+                    const targetTotal = nextModo
+                      ? variantesDisponibles.reduce(
+                          (sum, v) =>
+                            sum +
+                            Math.max(
+                              0,
+                              parseInt(cantidadesPorColor[v.detalle] || "0") || 0
+                            ),
+                          0
+                        )
+                      : cantPrendasNum > 0
+                        ? cantPrendasNum
+                        : asignacion.cantidadAsignada;
+                    setCantidadLote(String(targetTotal));
+                    setFilasInsumos((prev) =>
+                      recalcularInsumos(
+                        targetTotal,
+                        nextModo,
+                        cantidadesPorColor,
+                        true,
+                        prev
+                      )
+                    );
+                  }}
+                  onChangeColor={handleChangeColor}
+                  onChangeCantidadGlobal={handleCantidadChange}
+                  onAsignarTodo={handleAsignarTodoColores}
+                  onLimpiar={handleLimpiarColores}
+                />
+
+                <div className="pt-4 border-t border-slate-100 space-y-4">
+                  <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <span className="w-5 h-5 rounded-full bg-blue-600 text-white text-[11px] font-black inline-flex items-center justify-center shrink-0">
+                      2
+                    </span>
+                    <span>Taller y condiciones</span>
+                  </h4>
+
+                  <div
+                    className={`grid grid-cols-1 ${mostrarPrecios ? "sm:grid-cols-2" : ""} gap-4`}
+                  >
+                    <TallerSelectField
+                      talleres={talleres}
+                      tallerId={tallerId}
+                      onChange={setTallerId}
                     />
-                    {cantPrendasNum > maxPermitido && (
-                      <p className="text-[11px] font-bold text-rose-600 mt-1">
-                        Supera el máximo permitido de {maxPermitido} prendas.
-                      </p>
+
+                    {mostrarPrecios ? (
+                      <div>
+                        <label className="block text-sm font-semibold text-slate-700 mb-1">
+                          Precio Unitario Confección <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="number"
+                          name="precioUnitario"
+                          required
+                          min={0}
+                          step="1"
+                          value={precioUnitario}
+                          onChange={(e) => setPrecioUnitario(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50 text-sm py-2.5 px-3 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none"
+                        />
+                        {precioUnitNum > 0 && cantPrendasNum > 0 && (
+                          <p className="text-[11px] font-semibold text-slate-500 mt-1">
+                            Total confección:{" "}
+                            <strong className="text-slate-700">
+                              ${Math.round(precioUnitNum * cantPrendasNum).toLocaleString("es-CO")}
+                            </strong>
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <input
+                        type="hidden"
+                        name="precioUnitario"
+                        value={asignacion.precioUnitario}
+                      />
                     )}
                   </div>
 
-                  {mostrarPrecios ? (
-                    <div>
-                      <label className="block text-sm font-semibold text-slate-700 mb-1">
-                        Precio Unitario Confección <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="number"
-                        name="precioUnitario"
-                        required
-                        min={0}
-                        step="1"
-                        value={precioUnitario}
-                        onChange={(e) => setPrecioUnitario(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 text-sm py-2.5 px-3 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none"
-                      />
-                    </div>
-                  ) : (
-                    <input
-                      type="hidden"
-                      name="precioUnitario"
-                      value={asignacion.precioUnitario}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <DatePickerField
+                      name="fechaEnvio"
+                      label="Fecha de Envío"
+                      value={fechaEnvio}
+                      onChange={setFechaEnvio}
+                      required={true}
                     />
-                  )}
 
-                  <DatePickerField
-                    name="fechaEnvio"
-                    label="Fecha de Envío"
-                    value={fechaEnvio}
-                    onChange={setFechaEnvio}
-                    required={true}
-                  />
-
-                  <div className={mostrarPrecios ? "sm:col-span-2" : ""}>
                     <DatePickerField
                       name="fechaEntregaEsperada"
                       label="Fecha Entrega Pactada (opcional)"
@@ -364,32 +407,6 @@ export default function EditarLoteModal({
                     />
                   </div>
                 </div>
-
-                {!asignacion.esReproceso && (
-                  <ColoresLoteSection
-                    variantesDisponibles={variantesDisponibles}
-                    cantidadesPorColor={cantidadesPorColor}
-                    usarPorColor={usarPorColor}
-                    onToggleModo={() => {
-                      const nextModo = !usarPorColor;
-                      setUsarPorColor(nextModo);
-                      if (nextModo) {
-                        const nuevoTotal = variantesDisponibles.reduce(
-                          (sum, v) =>
-                            sum +
-                            Math.max(
-                              0,
-                              parseInt(cantidadesPorColor[v.detalle] || "0") || 0
-                            ),
-                          0
-                        );
-                        setCantidadLote(String(nuevoTotal));
-                      }
-                    }}
-                    onChangeColor={handleChangeColor}
-                    onAsignarTodo={handleAsignarTodoColores}
-                  />
-                )}
 
                 <InsumosLoteEditor
                   filasInsumos={filasInsumos}
