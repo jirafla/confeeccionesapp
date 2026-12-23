@@ -1,6 +1,7 @@
 import { LogOut, Mail, ShieldCheck } from "lucide-react";
 import { requireSuperAdmin } from "@/lib/superadmin";
 import { logout } from "@/app/login/actions";
+import BrandMark from "@/components/BrandMark";
 import CambiarPasswordSuperAdminModal from "./CambiarPasswordSuperAdminModal";
 
 export default async function BackofficeLayout({
@@ -13,14 +14,12 @@ export default async function BackofficeLayout({
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
       <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-xl border-b border-slate-200/80">
-        <div className="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 bg-indigo-600 text-white rounded-xl flex items-center justify-center font-black shadow-xs shrink-0 text-sm">
-              C
-            </div>
+            <BrandMark size="md" tone="indigo" />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-black text-base text-slate-900 tracking-tight truncate">
+                <span className="font-extrabold text-base text-slate-900 tracking-tight truncate">
                   Confección
                 </span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold uppercase tracking-wider shrink-0">
@@ -56,7 +55,7 @@ export default async function BackofficeLayout({
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 py-6 sm:py-8">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 sm:py-8">
         {children}
       </main>
     </div>

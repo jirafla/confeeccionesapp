@@ -224,7 +224,7 @@ export default async function OrdenDetail({
             </p>
             <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-0.5">
               <h1
-                className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight break-words"
+                className="text-xl sm:text-3xl font-extrabold text-slate-900 tracking-tight break-words"
                 title={nombre}
               >
                 {nombre}
@@ -303,9 +303,9 @@ export default async function OrdenDetail({
 
       <OrdenTracking estadoActual={orden.estado} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6 items-start">
         {/* COLUMNA IZQUIERDA: INFO */}
-        <div className="lg:col-span-1 space-y-5 sm:space-y-6">
+        <div className="lg:col-span-1 space-y-5 sm:space-y-6 lg:sticky lg:top-6">
           <MobileAccordion title="Información de la Referencia">
             <div className="aspect-[4/3] bg-slate-50 relative flex items-center justify-center border-b border-slate-100 overflow-hidden">
               {orden.referencia.disenoArchivoUrl ? (

@@ -14,10 +14,10 @@ import {
 import { useRouter, usePathname } from "next/navigation";
 
 const ESTADOS_TABS = [
-  { id: "", label: "Todas", icon: Layers, activeCls: "bg-slate-900 text-white shadow-sm", dotCls: "bg-slate-400" },
-  { id: "CORTE", label: "Corte", icon: Scissors, activeCls: "bg-orange-500 text-white shadow-sm shadow-orange-500/20", dotCls: "bg-orange-500" },
-  { id: "CONFECCION", label: "Confección", icon: Shirt, activeCls: "bg-blue-600 text-white shadow-sm shadow-blue-600/20", dotCls: "bg-blue-500" },
-  { id: "ENTREGADO", label: "Entregado", icon: PackageCheck, activeCls: "bg-emerald-600 text-white shadow-sm shadow-emerald-600/20", dotCls: "bg-emerald-500" },
+  { id: "", label: "Todas", icon: Layers, activeIconCls: "text-slate-800" },
+  { id: "CORTE", label: "Corte", icon: Scissors, activeIconCls: "text-orange-500" },
+  { id: "CONFECCION", label: "Confección", icon: Shirt, activeIconCls: "text-blue-600" },
+  { id: "ENTREGADO", label: "Entregado", icon: PackageCheck, activeIconCls: "text-emerald-600" },
 ];
 
 export default function OrdenesFiltros({
@@ -112,26 +112,32 @@ export default function OrdenesFiltros({
         </div>
 
         {vista === "lista" ? (
-          <div className="flex flex-wrap items-center gap-1.5 flex-1 sm:justify-end">
-            {ESTADOS_TABS.map((tab) => {
-              const isActive = estadoFiltro === tab.id;
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => navegar({ estado: tab.id })}
-                  className={`inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-0 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 cursor-pointer ${
-                    isActive
-                      ? tab.activeCls
-                      : "bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-50 hover:text-slate-900"
-                  }`}
-                >
-                  <Icon className={`w-3.5 h-3.5 ${isActive ? "text-white" : "text-slate-400"}`} />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center gap-2 flex-1 sm:justify-end">
+            <div className="inline-flex items-center gap-1 overflow-x-auto bg-slate-200/70 p-1 rounded-xl max-w-full no-scrollbar">
+              {ESTADOS_TABS.map((tab) => {
+                const isActive = estadoFiltro === tab.id;
+                const Icon = tab.icon;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => navegar({ estado: tab.id })}
+                    className={`inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-bold transition-all shrink-0 whitespace-nowrap cursor-pointer ${
+                      isActive
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    <Icon
+                      className={`w-3.5 h-3.5 ${
+                        isActive ? tab.activeIconCls : "text-slate-400"
+                      }`}
+                    />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
 
             {hayFiltros && (
               <button
@@ -143,7 +149,7 @@ export default function OrdenesFiltros({
                     router.push(pathname);
                   });
                 }}
-                className="inline-flex items-center gap-1 min-h-[36px] sm:min-h-0 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 transition-colors shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1 min-h-[34px] px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 transition-colors shrink-0 cursor-pointer"
                 title="Limpiar filtros"
               >
                 <X className="w-3.5 h-3.5" />

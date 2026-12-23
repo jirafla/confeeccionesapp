@@ -274,8 +274,12 @@ export default async function Home(props: {
       {/* HEADER */}
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight truncate">Panel de Control</h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 line-clamp-2 leading-snug">Resumen de producción, talleres y entregas de {nombrePeriodo}.</p>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight truncate">
+            Panel de Control
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 line-clamp-2 leading-snug">
+            Resumen de producción, talleres y entregas de {nombrePeriodo}.
+          </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <ExportarProduccionExcelButton
@@ -283,23 +287,14 @@ export default async function Home(props: {
             anioSeleccionado={anioSeleccionado}
             nombrePeriodo={nombrePeriodo}
           />
-          <Link 
-            href="/ordenes/nuevo" 
+          <Link
+            href="/ordenes/nuevo"
             title="Nueva Orden"
             aria-label="Nueva Orden"
             className="flex items-center justify-center gap-2 bg-blue-600 text-white p-2.5 sm:px-4 sm:py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-700 transition-colors shadow-sm"
           >
             <Plus className="w-5 h-5 sm:w-4 sm:h-4" />
             <span className="hidden sm:inline">Nueva Orden</span>
-          </Link>
-          <Link 
-            href="/talleres" 
-            title="Ver Talleres"
-            aria-label="Ver Talleres"
-            className="flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-700 p-2.5 sm:px-4 sm:py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-colors"
-          >
-            <Factory className="w-5 h-5 sm:w-4 sm:h-4 text-slate-500" />
-            <span className="hidden sm:inline">Ver Talleres</span>
           </Link>
         </div>
       </div>
@@ -388,44 +383,56 @@ export default async function Home(props: {
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Talleres</span>
-              <div className="w-8 h-8 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600">
+          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                Total Talleres
+              </span>
+              <div className="w-8 h-8 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600 shrink-0">
                 <Factory className="w-4 h-4" />
               </div>
             </div>
             <div className="mt-3">
-              <p className="text-2xl sm:text-3xl font-black text-slate-900">{totalTalleres}</p>
+              <p className="text-2xl sm:text-3xl font-extrabold tracking-tight tabular text-slate-900">
+                {totalTalleres}
+              </p>
               <p className="text-xs text-slate-500 mt-1">Talleres registrados</p>
             </div>
           </div>
 
-          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-blue-200 shadow-sm bg-gradient-to-br from-white to-blue-50/30 flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-blue-700 uppercase tracking-wider">Con Órdenes</span>
-              <div className="w-8 h-8 rounded-xl bg-blue-100 flex items-center justify-center text-blue-600">
+          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                Con Órdenes
+              </span>
+              <div className="w-8 h-8 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 shrink-0">
                 <Clock className="w-4 h-4" />
               </div>
             </div>
             <div className="mt-3">
-              <p className="text-2xl sm:text-3xl font-black text-blue-600">{talleresConOrdenes}</p>
-              <p className="text-xs text-blue-700 font-medium mt-1">
+              <p className="text-2xl sm:text-3xl font-extrabold tracking-tight tabular text-slate-900">
+                {talleresConOrdenes}
+              </p>
+              <p className="text-xs text-slate-500 mt-1">
                 Con lotes en confección
               </p>
             </div>
           </div>
 
-          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-emerald-200 shadow-sm bg-gradient-to-br from-white to-emerald-50/30 flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider">Sin Órdenes</span>
-              <div className="w-8 h-8 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-600">
+          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                Sin Órdenes
+              </span>
+              <div className="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 shrink-0">
                 <CheckCircle2 className="w-4 h-4" />
               </div>
             </div>
             <div className="mt-3">
-              <p className="text-2xl sm:text-3xl font-black text-emerald-600">{talleresSinOrdenes}</p>
-              <p className="text-xs text-emerald-700 font-medium mt-1">
+              <p className="text-2xl sm:text-3xl font-extrabold tracking-tight tabular text-slate-900">
+                {talleresSinOrdenes}
+              </p>
+              <p className="text-xs text-slate-500 mt-1">
                 Disponibles para asignar
               </p>
             </div>
@@ -433,15 +440,15 @@ export default async function Home(props: {
 
           <a
             href="#entregas-talleres"
-            className={`group p-4 sm:p-5 rounded-2xl border shadow-sm transition-all flex flex-col justify-between ${
+            className={`group p-4 sm:p-5 rounded-2xl border transition-all flex flex-col justify-between ${
               lotesUrgentesCount > 0
-                ? "bg-white border-rose-200 bg-gradient-to-br from-white to-rose-50/40 hover:border-rose-400 hover:shadow-md"
-                : "bg-white border-emerald-200/80 hover:border-emerald-300 hover:shadow-md"
+                ? "bg-rose-50/75 border-rose-300/90 shadow-[0_1px_2px_rgba(190,18,60,0.08)] hover:border-rose-400 hover:shadow-[0_6px_16px_-6px_rgba(190,18,60,0.18)]"
+                : "bg-white border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300 hover:shadow-[0_6px_16px_-6px_rgba(15,23,42,0.08)]"
             }`}
           >
-            <div className="flex items-center justify-between gap-1">
+            <div className="flex items-center justify-between gap-1.5">
               <span
-                className={`text-xs font-bold uppercase tracking-wider ${
+                className={`text-[11px] font-bold uppercase tracking-wider ${
                   lotesUrgentesCount > 0 ? "text-rose-700" : "text-slate-500"
                 }`}
               >
@@ -463,8 +470,8 @@ export default async function Home(props: {
             </div>
             <div className="mt-3">
               <p
-                className={`text-2xl sm:text-3xl font-black ${
-                  lotesUrgentesCount > 0 ? "text-rose-600" : "text-emerald-600"
+                className={`text-2xl sm:text-3xl font-extrabold tracking-tight tabular ${
+                  lotesUrgentesCount > 0 ? "text-rose-600" : "text-slate-900"
                 }`}
               >
                 {lotesUrgentesCount}
@@ -501,72 +508,92 @@ export default async function Home(props: {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
           <Link
             href="/ordenes?estado=CORTE"
-            className="group bg-white p-4 sm:p-5 rounded-2xl border border-orange-200/80 shadow-sm bg-gradient-to-br from-white to-orange-50/30 hover:border-orange-400 hover:shadow-md transition-all flex flex-col justify-between"
+            className="group relative overflow-hidden bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300 hover:shadow-[0_6px_16px_-6px_rgba(15,23,42,0.08)] transition-all flex flex-col justify-between"
           >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-orange-700 uppercase tracking-wider">Órdenes en Corte</span>
-              <div className="w-8 h-8 rounded-xl bg-orange-100 flex items-center justify-center text-orange-600 group-hover:scale-105 transition-transform">
+            <span className="absolute inset-x-0 top-0 h-[3px] bg-orange-500" aria-hidden="true" />
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                Órdenes en Corte
+              </span>
+              <div className="w-8 h-8 rounded-xl bg-orange-50 flex items-center justify-center text-orange-600 group-hover:scale-105 transition-transform shrink-0">
                 <Scissors className="w-4 h-4" />
               </div>
             </div>
             <div className="mt-3 flex items-end justify-between">
               <div>
-                <p className="text-2xl sm:text-3xl font-black text-orange-600">
+                <p className="text-2xl sm:text-3xl font-extrabold tracking-tight tabular text-slate-900">
                   {ordenesCorteList.length}
                 </p>
-                <p className="text-xs text-orange-700 font-medium mt-1">
-                  {prendasEnCorte.toLocaleString("es-CO")} prendas en corte
+                <p className="text-xs text-slate-500 font-medium mt-1">
+                  <span className="tabular font-semibold text-slate-700">
+                    {prendasEnCorte.toLocaleString("es-CO")}
+                  </span>{" "}
+                  prendas en corte
                 </p>
               </div>
-              <ArrowRight className="w-4 h-4 text-orange-400 group-hover:translate-x-1 transition-transform" />
+              <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-orange-500 group-hover:translate-x-1 transition-all" />
             </div>
           </Link>
 
           <Link
             href="/ordenes?estado=CONFECCION"
-            className="group bg-white p-4 sm:p-5 rounded-2xl border border-blue-200/80 shadow-sm bg-gradient-to-br from-white to-blue-50/30 hover:border-blue-400 hover:shadow-md transition-all flex flex-col justify-between"
+            className="group relative overflow-hidden bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300 hover:shadow-[0_6px_16px_-6px_rgba(15,23,42,0.08)] transition-all flex flex-col justify-between"
           >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-blue-700 uppercase tracking-wider">Lotes en Talleres</span>
-              <div className="w-8 h-8 rounded-xl bg-blue-100 flex items-center justify-center text-blue-600 group-hover:scale-105 transition-transform">
+            <span className="absolute inset-x-0 top-0 h-[3px] bg-blue-600" aria-hidden="true" />
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                Lotes en Talleres
+              </span>
+              <div className="w-8 h-8 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 group-hover:scale-105 transition-transform shrink-0">
                 <Shirt className="w-4 h-4" />
               </div>
             </div>
             <div className="mt-3 flex items-end justify-between">
               <div>
-                <p className="text-2xl sm:text-3xl font-black text-blue-600">
+                <p className="text-2xl sm:text-3xl font-extrabold tracking-tight tabular text-slate-900">
                   {totalLotesEnConfeccion}
                 </p>
-                <p className="text-xs text-blue-700 font-medium mt-1">
-                  {ordenesConfeccionList.length} {ordenesConfeccionList.length === 1 ? "orden en confección" : "órdenes en confección"} ({prendasEnConfeccion.toLocaleString("es-CO")} uds)
+                <p className="text-xs text-slate-500 font-medium mt-1">
+                  <span className="tabular font-semibold text-slate-700">
+                    {ordenesConfeccionList.length}
+                  </span>{" "}
+                  {ordenesConfeccionList.length === 1 ? "orden" : "órdenes"} (
+                  <span className="tabular">
+                    {prendasEnConfeccion.toLocaleString("es-CO")}
+                  </span>{" "}
+                  uds)
                 </p>
               </div>
-              <ArrowRight className="w-4 h-4 text-blue-400 group-hover:translate-x-1 transition-transform" />
+              <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-blue-600 group-hover:translate-x-1 transition-all" />
             </div>
           </Link>
 
           <Link
             href="/ordenes?estado=ENTREGADO"
-            className="group bg-white p-4 sm:p-5 rounded-2xl border border-emerald-200/80 shadow-sm bg-gradient-to-br from-white to-emerald-50/30 hover:border-emerald-400 hover:shadow-md transition-all flex flex-col justify-between"
+            className="group relative overflow-hidden bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300 hover:shadow-[0_6px_16px_-6px_rgba(15,23,42,0.08)] transition-all flex flex-col justify-between"
           >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider">
+            <span className="absolute inset-x-0 top-0 h-[3px] bg-emerald-500" aria-hidden="true" />
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                 Entregadas ({NOMBRES_MESES[mesSeleccionado - 1]})
               </span>
-              <div className="w-8 h-8 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-600 group-hover:scale-105 transition-transform">
+              <div className="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 group-hover:scale-105 transition-transform shrink-0">
                 <PackageCheck className="w-4 h-4" />
               </div>
             </div>
             <div className="mt-3 flex items-end justify-between">
               <div>
-                <p className="text-2xl sm:text-3xl font-black text-emerald-600">
+                <p className="text-2xl sm:text-3xl font-extrabold tracking-tight tabular text-slate-900">
                   {ordenesEntregadasMes.length}
                 </p>
-                <p className="text-xs text-emerald-700 font-medium mt-1">
-                  {prendasEntregadasMes.toLocaleString("es-CO")} prendas entregadas en {NOMBRES_MESES[mesSeleccionado - 1].toLowerCase()}
+                <p className="text-xs text-slate-500 font-medium mt-1">
+                  <span className="tabular font-semibold text-slate-700">
+                    {prendasEntregadasMes.toLocaleString("es-CO")}
+                  </span>{" "}
+                  prendas en {NOMBRES_MESES[mesSeleccionado - 1].toLowerCase()}
                 </p>
               </div>
-              <ArrowRight className="w-4 h-4 text-emerald-400 group-hover:translate-x-1 transition-transform" />
+              <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-emerald-600 group-hover:translate-x-1 transition-all" />
             </div>
           </Link>
         </div>

@@ -17,11 +17,13 @@ import {
   Menu,
   X,
   ChevronRight,
+  Crown,
 } from "lucide-react";
 import { logout } from "@/app/login/actions";
 import PwaInstallButton from "./PwaInstallButton";
 import NotificationCenter from "./NotificationCenter";
 import ModalPortal from "./ModalPortal";
+import BrandMark from "./BrandMark";
 import { toast } from "sonner";
 
 const SIDEBAR_EVENT = "confeccion_sidebar_toggle";
@@ -73,28 +75,46 @@ export default function AppShell({
     window.dispatchEvent(new Event(SIDEBAR_EVENT));
   };
 
-  const links: {
-    href: string;
+  const navGroups: {
     label: string;
-    icon: typeof LayoutDashboard;
-    proLocked?: boolean;
+    items: {
+      href: string;
+      label: string;
+      icon: typeof LayoutDashboard;
+      proLocked?: boolean;
+    }[];
   }[] = [
-    { href: "/", label: "Panel", icon: LayoutDashboard },
-    { href: "/ordenes", label: "Órdenes", icon: PackageSearch },
-    { href: "/referencias", label: "Referencias", icon: Shirt },
-    { href: "/talleres", label: "Talleres", icon: Factory },
-    { href: "/clientes", label: "Clientes", icon: Users },
-    ...(canViewFinanzas
-      ? [
-          {
-            href: "/finanzas",
-            label: "Finanzas",
-            icon: Wallet,
-            proLocked: !esPlanPremium,
-          },
-        ]
-      : []),
-    { href: "/configuracion", label: "Configuración", icon: Settings },
+    {
+      label: "Producción",
+      items: [
+        { href: "/", label: "Panel", icon: LayoutDashboard },
+        { href: "/ordenes", label: "Órdenes", icon: PackageSearch },
+        { href: "/referencias", label: "Referencias", icon: Shirt },
+      ],
+    },
+    {
+      label: "Directorio",
+      items: [
+        { href: "/talleres", label: "Talleres", icon: Factory },
+        { href: "/clientes", label: "Clientes", icon: Users },
+      ],
+    },
+    {
+      label: "Gestión",
+      items: [
+        ...(canViewFinanzas
+          ? [
+              {
+                href: "/finanzas",
+                label: "Finanzas",
+                icon: Wallet,
+                proLocked: !esPlanPremium,
+              },
+            ]
+          : []),
+        { href: "/configuracion", label: "Configuración", icon: Settings },
+      ],
+    },
   ];
 
   // Opción A en móvil: 4 accesos directos operativos/financieros + botón "Más"
@@ -182,12 +202,10 @@ export default function AppShell({
             className="font-bold text-base tracking-tight text-slate-900 flex items-center gap-2.5 min-w-0"
             title={empresaNombre ? `Confección · ${empresaNombre}` : "Confección"}
           >
-            <div className="w-8 h-8 bg-blue-600 text-white rounded-xl flex items-center justify-center font-bold shadow-xs shrink-0 text-sm">
-              C
-            </div>
+            <BrandMark size="sm" />
             {!isCollapsed && (
               <div className="min-w-0">
-                <span className="block truncate leading-tight">Confección</span>
+                <span className="block truncate leading-tight font-extrabold">Confección</span>
                 {empresaNombre && (
                   <span className="block text-[11px] font-medium text-slate-400 truncate leading-tight mt-0.5">
                     {empresaNombre}
@@ -220,39 +238,63 @@ export default function AppShell({
           </div>
         )}
 
-        <nav className={`flex-1 ${isCollapsed ? "px-2" : "px-3"} py-4 space-y-1 overflow-y-auto`}>
-          {links.map((link) => {
-            const isActive = isRouteActive(link.href);
-            const Icon = link.icon;
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                title={isCollapsed ? link.label : undefined}
-                className={`flex items-center ${
-                  isCollapsed ? "justify-center p-2.5 rounded-xl" : "justify-between gap-2 px-3.5 py-2.5 rounded-xl"
-                } transition-all duration-150 ${
-                  isActive
-                    ? "bg-blue-50/90 text-blue-600 font-semibold"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium"
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <Icon
-                    className={`w-[18px] h-[18px] shrink-0 ${
-                      isActive ? "text-blue-600" : "text-slate-400"
-                    }`}
-                  />
-                  {!isCollapsed && <span className="truncate text-sm">{link.label}</span>}
-                </div>
-                {!isCollapsed && link.proLocked && (
-                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-amber-100 text-amber-800 shrink-0">
-                    PRO
-                  </span>
+        <nav className={`flex-1 ${isCollapsed ? "px-2" : "px-3"} py-4 overflow-y-auto`}>
+          <div className={isCollapsed ? "space-y-1" : "space-y-4"}>
+            {navGroups.map((group, groupIdx) => (
+              <div key={group.label}>
+                {isCollapsed ? (
+                  groupIdx > 0 && <div className="border-t border-slate-100 my-2 mx-1.5" />
+                ) : (
+                  <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400 px-3 mb-1.5">
+                    {group.label}
+                  </p>
                 )}
-              </Link>
-            );
-          })}
+
+                <div className="space-y-0.5">
+                  {group.items.map((link) => {
+                    const isActive = isRouteActive(link.href);
+                    const Icon = link.icon;
+                    return (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        title={isCollapsed ? link.label : undefined}
+                        className={`relative flex items-center ${
+                          isCollapsed
+                            ? "justify-center p-2.5 rounded-xl"
+                            : "justify-between gap-2 px-3.5 py-2.5 rounded-xl"
+                        } transition-all duration-150 ${
+                          isActive
+                            ? "bg-blue-50/90 text-blue-700 font-semibold ring-1 ring-inset ring-blue-100/90"
+                            : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium"
+                        }`}
+                      >
+                        {!isCollapsed && isActive && (
+                          <span
+                            className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-blue-600"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <div className="flex items-center gap-3 min-w-0">
+                          <Icon
+                            className={`w-[18px] h-[18px] shrink-0 ${
+                              isActive ? "text-blue-600" : "text-slate-400"
+                            }`}
+                          />
+                          {!isCollapsed && <span className="truncate text-sm">{link.label}</span>}
+                        </div>
+                        {!isCollapsed && link.proLocked && (
+                          <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-amber-100 text-amber-800 shrink-0">
+                            PRO
+                          </span>
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
         </nav>
 
         <div className={`${isCollapsed ? "p-2" : "p-3"} border-t border-slate-100 space-y-1`}>
@@ -270,11 +312,33 @@ export default function AppShell({
               {!isCollapsed && <span className="truncate">Cerrar sesión</span>}
             </button>
           </form>
-          {!isCollapsed && userRolLabel && (
-            <div className="px-3.5 pt-2 flex items-center justify-between text-[11px] text-slate-400">
-              <span className="truncate">Rol activo</span>
-              <span className="font-semibold text-slate-500 shrink-0">{userRolLabel}</span>
-            </div>
+          {!isCollapsed && (
+            <Link
+              href="/configuracion?tab=plan"
+              className="mt-2 p-2.5 rounded-xl bg-slate-50/90 hover:bg-slate-100/90 border border-slate-200/70 flex items-center gap-2.5 transition-colors group"
+            >
+              <div className="w-8 h-8 rounded-lg bg-slate-900 text-white text-xs font-extrabold flex items-center justify-center shrink-0">
+                {(empresaNombre || "C").charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-slate-900 truncate leading-tight">
+                  {empresaNombre || "Mi empresa"}
+                </p>
+                <p className="text-[11px] font-medium text-slate-500 truncate leading-tight mt-0.5">
+                  {userRolLabel || "Usuario"}
+                </p>
+              </div>
+              <span
+                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${
+                  esPlanPremium
+                    ? "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200/80"
+                    : "bg-slate-200/70 text-slate-600"
+                }`}
+              >
+                {esPlanPremium && <Crown className="w-2.5 h-2.5" />}
+                {esPlanPremium ? "Pro" : "Free"}
+              </span>
+            </Link>
           )}
         </div>
       </aside>
@@ -284,11 +348,9 @@ export default function AppShell({
         {/* Mobile Header (minimalista: marca + notificaciones) */}
         <header className="sm:hidden bg-white/90 backdrop-blur-xl border-b border-slate-200/70 h-14 flex items-center justify-between px-4 flex-shrink-0 sticky top-0 z-20">
           <Link href="/" className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 bg-blue-600 text-white rounded-xl flex items-center justify-center font-bold shadow-xs text-sm shrink-0">
-              C
-            </div>
+            <BrandMark size="sm" />
             <div className="min-w-0">
-              <span className="block font-bold text-[15px] tracking-tight text-slate-900 leading-tight truncate">
+              <span className="block font-extrabold text-[15px] tracking-tight text-slate-900 leading-tight truncate">
                 Confección
               </span>
               {empresaNombre && (
@@ -306,7 +368,7 @@ export default function AppShell({
 
         {/* Scrollable Main Content */}
         <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-8 pb-24 sm:pb-8">
-          <div className="max-w-6xl mx-auto w-full">
+          <div className="max-w-7xl mx-auto w-full">
             <PwaInstallButton variant="banner" />
             {children}
           </div>
@@ -388,9 +450,7 @@ export default function AppShell({
               {/* Cabecera del menú */}
               <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-slate-100">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center text-sm shadow-xs shrink-0">
-                    C
-                  </div>
+                  <BrandMark size="md" />
                   <div className="min-w-0">
                     <p className="font-bold text-sm text-slate-900 truncate">
                       {empresaNombre || "Confección"}

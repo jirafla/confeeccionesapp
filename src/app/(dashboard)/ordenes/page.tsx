@@ -630,6 +630,7 @@ export default async function Ordenes({
 
         {ordenes.length === 0 && (
           <EmptyState
+            icon="ordenes"
             title="Sin órdenes"
             description={
               q || clienteId || estadoFiltro

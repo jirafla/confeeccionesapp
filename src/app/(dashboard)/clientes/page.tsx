@@ -150,7 +150,8 @@ export default async function Clientes({
         
         {clientes.length === 0 && (
           <div className="col-span-full">
-            <EmptyState 
+            <EmptyState
+              icon="clientes"
               title="No hay clientes"
               description={q ? "No encontramos clientes con esa búsqueda." : "Aún no tienes clientes registrados."}
               actionLabel="Registrar Cliente"

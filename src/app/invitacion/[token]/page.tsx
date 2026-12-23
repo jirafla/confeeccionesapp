@@ -2,7 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { getRoleInfo } from "@/lib/permissions";
 import { verificarLimiteCreacion } from "@/lib/plan-guard";
 import Link from "next/link";
-import { Scissors, AlertCircle } from "lucide-react";
+import { AlertCircle } from "lucide-react";
+import BrandMark from "@/components/BrandMark";
 import AceptarInvitacionForm from "./AceptarInvitacionForm";
 
 export default async function InvitacionPage({
@@ -28,12 +29,14 @@ export default async function InvitacionPage({
 
   if (invalida || bloqueadaPorPlan) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white p-8 rounded-2xl shadow-xl border border-slate-100 text-center space-y-4">
+      <div className="min-h-screen bg-[#F8FAFC] bg-[radial-gradient(ellipse_at_top,_rgba(37,99,235,0.07),_transparent_55%)] flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white p-8 rounded-2xl border border-slate-200/80 shadow-[0_8px_30px_-12px_rgba(15,23,42,0.1)] text-center space-y-4">
           <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center mx-auto">
             <AlertCircle className="w-6 h-6" />
           </div>
-          <h1 className="text-xl font-black text-slate-900">Invitación no disponible</h1>
+          <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
+            Invitación no disponible
+          </h1>
           <p className="text-sm text-slate-500">
             {bloqueadaPorPlan
               ? "Esta empresa se encuentra en Plan Free (máximo 1 usuario). El administrador debe activar Plan Premium para invitar colaboradores."
@@ -57,19 +60,20 @@ export default async function InvitacionPage({
   const roleInfo = getRoleInfo(invitacion.rol);
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white p-6 sm:p-8 rounded-2xl shadow-xl border border-slate-100">
-        <div className="flex justify-center mb-5">
-          <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white shadow-md">
-            <Scissors className="w-6 h-6" />
-          </div>
+    <div className="min-h-screen bg-[#F8FAFC] bg-[radial-gradient(ellipse_at_top,_rgba(37,99,235,0.07),_transparent_55%)] flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/80 shadow-[0_8px_30px_-12px_rgba(15,23,42,0.1)]">
+        <div className="flex flex-col items-center gap-2 mb-5">
+          <BrandMark size="lg" />
+          <span className="text-xs font-extrabold tracking-tight text-slate-700">
+            Confección
+          </span>
         </div>
 
         <div className="text-center mb-6">
           <p className="text-xs font-bold uppercase tracking-wider text-blue-600 mb-1">
             Invitación de Equipo
           </p>
-          <h1 className="text-2xl font-black text-slate-900">
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
             Únete a {invitacion.empresa.nombre}
           </h1>
           <p className="text-sm text-slate-500 mt-1">

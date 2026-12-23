@@ -75,6 +75,7 @@ const COLUMNAS: {
   titulo: string;
   shortLabel: string;
   subtitulo: string;
+  dropLabel: string;
   icon: typeof Scissors;
   headerBg: string;
   badgeCls: string;
@@ -86,6 +87,7 @@ const COLUMNAS: {
     titulo: "En Corte",
     shortLabel: "Corte",
     subtitulo: "Pendientes de cortar",
+    dropLabel: "Soltar para devolver a Corte",
     icon: Scissors,
     headerBg: "bg-orange-50/80 border-orange-200/70",
     badgeCls: "bg-orange-100 text-orange-800",
@@ -97,6 +99,7 @@ const COLUMNAS: {
     titulo: "Por asignar taller",
     shortLabel: "Sin taller",
     subtitulo: "Cortadas sin taller",
+    dropLabel: "Soltar para confirmar corte",
     icon: Clock,
     headerBg: "bg-amber-50/80 border-amber-200/70",
     badgeCls: "bg-amber-100 text-amber-800",
@@ -108,6 +111,7 @@ const COLUMNAS: {
     titulo: "En Talleres",
     shortLabel: "Talleres",
     subtitulo: "En confección satélite",
+    dropLabel: "Soltar para asignar taller",
     icon: Factory,
     headerBg: "bg-blue-50/80 border-blue-200/70",
     badgeCls: "bg-blue-100 text-blue-800",
@@ -119,6 +123,7 @@ const COLUMNAS: {
     titulo: "Entregadas",
     shortLabel: "Entregadas",
     subtitulo: "Cerradas este mes",
+    dropLabel: "Soltar para entregar al cliente",
     icon: PackageCheck,
     headerBg: "bg-emerald-50/80 border-emerald-200/70",
     badgeCls: "bg-emerald-100 text-emerald-800",
@@ -277,6 +282,10 @@ export default function OrdenesKanban({
       colId === "ENTREGADO"
         ? `/ordenes/${orden.id}/resumen`
         : `/ordenes/${orden.id}`;
+    const pctAsignado =
+      orden.cantidadTotal > 0
+        ? Math.min(100, Math.round((orden.asignadas / orden.cantidadTotal) * 100))
+        : 0;
     const pctRecibido =
       orden.cantidadTotal > 0
         ? Math.min(100, Math.round((orden.buenas / orden.cantidadTotal) * 100))
@@ -339,7 +348,7 @@ export default function OrdenesKanban({
             <Link
               href={detailHref}
               draggable={false}
-              className="font-black text-sm text-slate-900 hover:text-blue-600 transition-colors block truncate leading-tight"
+              className="font-extrabold text-sm text-slate-900 hover:text-blue-600 transition-colors block truncate leading-tight"
               title={orden.nombre}
             >
               {orden.nombre}
@@ -348,7 +357,7 @@ export default function OrdenesKanban({
               {orden.clienteNombre}
             </p>
             <div className="flex items-center gap-1.5 mt-1 text-[11px] font-semibold text-slate-400">
-              <span className="text-slate-700 font-bold">
+              <span className="text-slate-700 font-bold tabular">
                 {orden.cantidadTotal} uds
               </span>
               <span>·</span>
@@ -417,18 +426,27 @@ export default function OrdenesKanban({
             )}
 
             <div className="space-y-1">
-              <div className="flex justify-between text-[10px] font-semibold text-slate-500">
+              <div className="flex items-center justify-between text-[10px] font-semibold text-slate-500 tabular">
                 <span>
                   Asig: <strong className="text-slate-700">{orden.asignadas}</strong>/
                   {orden.cantidadTotal}
                 </span>
-                <span>
-                  Recib: <strong className="text-emerald-700">{orden.buenas}</strong>
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <span>
+                    Recib: <strong className="text-emerald-700">{orden.buenas}</strong>
+                  </span>
+                  <span className="text-slate-400">{pctRecibido}%</span>
+                </div>
               </div>
-              <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div className="relative w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-blue-500 rounded-full transition-all"
+                  className="absolute inset-y-0 left-0 bg-blue-200 rounded-full transition-all"
+                  style={{ width: `${pctAsignado}%` }}
+                />
+                <div
+                  className={`absolute inset-y-0 left-0 rounded-full transition-all ${
+                    pctRecibido >= 100 ? "bg-emerald-500" : "bg-blue-600"
+                  }`}
                   style={{ width: `${pctRecibido}%` }}
                 />
               </div>
@@ -596,22 +614,22 @@ export default function OrdenesKanban({
               }}
               className={`${
                 mobileCol === col.id ? "flex" : "hidden md:flex"
-              } flex-col rounded-2xl border transition-all min-h-[240px] ${
+              } flex-col rounded-2xl border overflow-hidden transition-all min-h-[240px] xl:max-h-[calc(100vh-250px)] ${
                 isOver && draggingOrden && origenDrag !== col.id
                   ? dropPermitido
                     ? col.dropValidCls
                     : "border-rose-300 bg-rose-50/40 ring-2 ring-rose-100"
-                  : "bg-slate-100/70 border-slate-200/80"
+                  : "bg-slate-100/75 border-slate-200/80"
               }`}
             >
               {/* Cabecera de columna */}
               <div
-                className={`px-3.5 py-3 rounded-t-2xl border-b flex items-center justify-between gap-2 ${col.headerBg}`}
+                className={`px-3.5 py-3 border-b flex items-center justify-between gap-2 shrink-0 ${col.headerBg}`}
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <Icon className="w-4 h-4 text-slate-700 shrink-0" />
                   <div className="min-w-0">
-                    <h2 className="text-xs font-black text-slate-900 uppercase tracking-wide truncate">
+                    <h2 className="text-xs font-extrabold text-slate-900 uppercase tracking-wide truncate">
                       {col.titulo}
                     </h2>
                     <p className="text-[10px] font-medium text-slate-500 truncate">
@@ -622,21 +640,39 @@ export default function OrdenesKanban({
                   </div>
                 </div>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-xs font-black shrink-0 ${col.badgeCls}`}
+                  className={`px-2 py-0.5 rounded-full text-xs font-bold tabular shrink-0 ${col.badgeCls}`}
                 >
                   {items.length}
                 </span>
               </div>
 
               {/* Cuerpo */}
-              <div className="p-2.5 space-y-2.5 flex-1">
+              <div className="p-2.5 space-y-2.5 flex-1 overflow-y-auto">
+                {draggingOrden && origenDrag !== col.id && dropPermitido && (
+                  <div
+                    className={`rounded-xl border border-dashed px-3 py-2 text-center text-[11px] font-bold transition-all ${
+                      isOver
+                        ? "border-blue-500 bg-white text-blue-700 shadow-xs"
+                        : "border-slate-300 bg-white/60 text-slate-500"
+                    }`}
+                  >
+                    {col.dropLabel}
+                  </div>
+                )}
+
+                {isOver && draggingOrden && origenDrag !== col.id && !dropPermitido && (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-center text-[11px] font-bold text-rose-700">
+                    No se puede mover aquí directamente
+                  </div>
+                )}
+
                 {items.map((o) => renderCard(o, col.id))}
 
                 {items.length === 0 && (
                   <div className="rounded-xl border border-dashed border-slate-300/80 bg-white/50 px-3 py-8 text-center">
                     <p className="text-xs font-medium text-slate-400">
                       {isOver && dropPermitido
-                        ? "Suelta la orden aquí"
+                        ? col.dropLabel
                         : "Sin órdenes en esta etapa"}
                     </p>
                   </div>

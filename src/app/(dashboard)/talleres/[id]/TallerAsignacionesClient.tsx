@@ -153,6 +153,7 @@ export default function TallerAsignacionesClient({
 
       {filtradas.length === 0 ? (
         <EmptyState
+          icon="lotes"
           title="No hay asignaciones"
           description={
             qNorm || tab !== "TODAS"

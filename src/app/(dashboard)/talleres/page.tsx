@@ -259,6 +259,7 @@ export default async function Talleres({
         {talleres.length === 0 && (
           <div className="col-span-full">
             <EmptyState
+              icon="talleres"
               title="No se encontraron talleres"
               description={
                 soloDestacados

@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { login, signup, requestPasswordReset, resendConfirmationEmail } from './actions'
 import { toast } from 'sonner'
 import {
-  Scissors,
   Eye,
   EyeOff,
   MailCheck,
@@ -12,6 +11,7 @@ import {
   ArrowLeft,
   RefreshCw,
 } from 'lucide-react'
+import BrandMark from '@/components/BrandMark'
 
 type AuthMode = 'login' | 'signup' | 'forgot' | 'confirm-sent' | 'reset-sent'
 
@@ -52,7 +52,7 @@ export default function LoginForm({
   if (mode === 'confirm-sent' || mode === 'reset-sent') {
     const isConfirm = mode === 'confirm-sent'
     return (
-      <div className="w-full max-w-md bg-white p-7 sm:p-8 rounded-2xl shadow-xl border border-slate-100 text-center space-y-5">
+      <div className="w-full max-w-md bg-white p-7 sm:p-8 rounded-2xl border border-slate-200/80 shadow-[0_8px_30px_-12px_rgba(15,23,42,0.12)] text-center space-y-5">
         <div className="w-14 h-14 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto">
           <MailCheck className="w-7 h-7" />
         </div>
@@ -111,14 +111,15 @@ export default function LoginForm({
   }
 
   return (
-    <div className="w-full max-w-md bg-white p-7 sm:p-8 rounded-2xl shadow-xl border border-slate-100">
-      <div className="flex justify-center mb-5">
-        <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white shadow-md">
-          <Scissors className="w-6 h-6" />
-        </div>
+    <div className="w-full max-w-md bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/80 shadow-[0_8px_30px_-12px_rgba(15,23,42,0.12)]">
+      <div className="flex lg:hidden flex-col items-center gap-2 mb-5">
+        <BrandMark size="lg" />
+        <span className="text-xs font-extrabold tracking-tight text-slate-700">
+          Confección
+        </span>
       </div>
 
-      <h1 className="text-2xl font-bold text-center text-slate-900 mb-1.5">
+      <h1 className="text-2xl font-extrabold tracking-tight text-center text-slate-900 mb-1.5">
         {mode === 'login'
           ? 'Iniciar Sesión'
           : mode === 'signup'

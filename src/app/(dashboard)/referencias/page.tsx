@@ -348,6 +348,7 @@ export default async function Referencias({
           {referencias.length === 0 && (
             <div className="col-span-full">
               <EmptyState
+                icon="referencias"
                 title="Sin referencias aprobadas"
                 description={
                   q
@@ -490,6 +491,8 @@ export default async function Referencias({
             </div>
           ) : (
             <EmptyState
+              icon="lotes"
+              tone="amber"
               title="Sin referencias por aprobación"
               description={
                 q
@@ -609,6 +612,8 @@ export default async function Referencias({
             </section>
           ) : (
             <EmptyState
+              icon="historial"
+              tone="slate"
               title="Historial vacío"
               description={
                 q
